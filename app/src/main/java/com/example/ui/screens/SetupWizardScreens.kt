@@ -6,6 +6,7 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import android.speech.tts.TextToSpeech
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -54,6 +55,8 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -90,6 +93,7 @@ import com.example.ui.theme.TextMuted
 import com.example.ui.theme.TextPrimary
 import com.example.ui.theme.TextSecondary
 import com.example.ui.theme.VoidBlack
+import java.util.Locale
 
 @Composable
 private fun SetupStepHeader(
@@ -161,9 +165,39 @@ fun SetupStep1Screen(
     onTestKey: () -> Unit,
     onContinue: () -> Unit
 ) {
+    val context = LocalContext.current
     val uriHandler = LocalUriHandler.current
     var keyText by remember(settings.customGeminiKeyHint) { mutableStateOf(settings.customGeminiKeyHint) }
     var showKey by remember { mutableStateOf(false) }
+
+    val spokenPrompt = remember {
+        "Step 1 of 3. Set up Ultron AI. Gemini core is already ready through Firebase AI Logic, so no API key is needed. Optionally add a key reference, run Test key to verify AI core, or tap Save and continue."
+    }
+
+    var ttsReady by remember { mutableStateOf(false) }
+    val tts = remember {
+        var engine: TextToSpeech? = null
+        engine = TextToSpeech(context) { status ->
+            if (status == TextToSpeech.SUCCESS) {
+                engine?.language = Locale.US
+                ttsReady = true
+            }
+        }
+        engine
+    }
+
+    LaunchedEffect(ttsReady) {
+        if (ttsReady) {
+            tts?.speak(spokenPrompt, TextToSpeech.QUEUE_FLUSH, null, "setup_step_1_voice")
+        }
+    }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            tts?.stop()
+            tts?.shutdown()
+        }
+    }
 
     Column(
         modifier = Modifier
