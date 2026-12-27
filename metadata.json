@@ -1,0 +1,6 @@
+{
+  "name": "Ultron AI",
+  "description": "Multimodal AI assistant with voice commands, vision scanner, workflow memories, automation rules, skills, and deep customization.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
