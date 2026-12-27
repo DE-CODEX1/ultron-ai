@@ -8,7 +8,6 @@ import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -54,7 +53,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -87,7 +85,6 @@ import com.example.ui.theme.ElectricCyan
 import com.example.ui.theme.NeonMagenta
 import com.example.ui.theme.PendingAmber
 import com.example.ui.theme.ReactorCrimson
-import com.example.ui.theme.SurfaceDark
 import com.example.ui.theme.SurfaceElevated
 import com.example.ui.theme.TextMuted
 import com.example.ui.theme.TextPrimary
@@ -306,12 +303,6 @@ fun SetupStep1Screen(
                 testTag = "setup_save_continue_button",
                 modifier = Modifier.fillMaxWidth()
             )
-            TextButton(
-                onClick = onContinue,
-                modifier = Modifier.testTag("setup_skip_button")
-            ) {
-                Text("Skip", color = TextSecondary)
-            }
         }
     }
 }
