@@ -20,6 +20,20 @@ jobs:
           distribution: "temurin"
           cache: "gradle"
 
+      - name: Generate temporary debug keystore
+        run: |
+          if [ ! -f "debug.keystore" ]; then
+            keytool -genkeypair \
+              -keystore debug.keystore \
+              -storepass android \
+              -keypass android \
+              -alias androiddebugkey \
+              -dname "CN=Android Debug,O=Android,C=US" \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000
+          fi
+
       - name: Build APK
         run: |
           if [ -f "./gradlew" ]; then
