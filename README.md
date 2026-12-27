@@ -1,23 +1,33 @@
 # Ultron AI
 
-An Android AI assistant application built with **Kotlin** and **Gradle (Kotlin DSL)**, designed with a neon cyan/magenta HUD aesthetic and automated APK builds via **GitHub Actions**.
+![Platform](https://img.shields.io/badge/Platform-Android-00F0FF?style=for-the-badge)
+![AI](https://img.shields.io/badge/AI-Gemini-E000FF?style=for-the-badge)
+![Backend](https://img.shields.io/badge/Backend-Firebase%20Firestore-111827?style=for-the-badge)
+![Status](https://img.shields.io/badge/Status-Active%20Development-00F0FF?style=for-the-badge)
 
-## Features
+**Ultron AI** is an Android AI assistant app featuring a dark HUD styled with electric cyan (`#00F0FF`) and neon magenta (`#E000FF`) accents, voice and chat interactions, vision scanning, trained workflows, skills, and sub-agents.
 
-- **Voice & Chat Assistant:** Conversational AI interaction powered by **Gemini** integrations.
-- **Vision Scanner:** Camera/visual scanning workflows for quick on-device assistance.
-- **Workflows & Skills:** Modular assistant capabilities and automated task flows.
-- **Neon Cyan / Magenta HUD:** High-contrast futuristic Android UI.
-- **Automated APK Builds:** Continuous Android builds via GitHub Actions producing `Ultron-AI.apk`.
+## Preview
+
+| Home Dashboard & HUD | Multimodal Chat | Vision Scanner | Settings & Skills |
+| :---: | :---: | :---: | :---: |
+| ![Home](screenshots/home.png) | ![Chat](screenshots/chat.png) | ![Scanner](screenshots/scanner.png) | ![Settings](screenshots/settings.png) |
+
+## Key Features
+
+- **3-Step Setup Wizard:** Guided onboarding for permissions, background services, and core assistant setup.
+- **Home Dashboard & Orbital HUD:** Quick action chips (`Music`, `Study`, `Journal`), live status widgets, and a floating navigation dock.
+- **Multimodal Chat & Voice:** Text, image, and document chat with voice input and text-to-speech (TTS) previews.
+- **Vision Scanner HUD:** Camera-based scanner interface for visual capture and analysis.
+- **Workflows, Skills & Sub-Agents:** Trained workflow memories, custom rules, skill toggles and store, sub-agent routing, and JSON backup/restore.
 
 ## Tech Stack
 
-- **Language:** Kotlin
-- **Build System:** Gradle (`.kts`)
-- **AI & Backend:** Gemini, Firebase
-- **CI/CD:** GitHub Actions
+- **Platform:** Android
+- **AI & Backend:** Gemini, Firebase Firestore
+- **UI & Theme:** Dark HUD with electric cyan (`#00F0FF`) and neon magenta (`#E000FF`) accents
 
-## Setup & Configuration
+## Getting Started
 
 1. Clone the repository:
    ```bash
