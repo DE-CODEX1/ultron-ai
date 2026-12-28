@@ -182,6 +182,8 @@ fun SetupStep1Screen(
             if (status == TextToSpeech.SUCCESS) {
                 ttsHolder[0]?.let { tts ->
                     tts.language = Locale.US
+                    tts.setPitch(0.9f)
+                    tts.setSpeechRate(0.98f)
                     tts.speak(step1VoicePrompt, TextToSpeech.QUEUE_FLUSH, null, "ultron_step1_guide")
                 }
             }
