@@ -56,7 +56,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -170,32 +169,29 @@ fun SetupStep1Screen(
     var keyText by remember(settings.customGeminiKeyHint) { mutableStateOf(settings.customGeminiKeyHint) }
     var showKey by remember { mutableStateOf(false) }
 
-    val spokenPrompt = remember {
-        "Step 1 of 3. Set up Ultron AI. Gemini core is already ready through Firebase AI Logic, so no API key is needed. Optionally add a key reference, run Test key to verify AI core, or tap Save and continue."
+    val step1VoicePrompt = remember {
+        "Step 1 of 3. Set up Ultron AI. Gemini core is already ready, so no API key is needed. " +
+            "Optionally, you can tap Get a free key, add an API key reference, and tap Test key to verify AI core. " +
+            "When you are ready, tap Save and continue to move to the next step."
     }
 
-    var ttsReady by remember { mutableStateOf(false) }
-    val tts = remember {
-        var engine: TextToSpeech? = null
-        engine = TextToSpeech(context) { status ->
+    val ttsHolder = remember { arrayOfNulls<TextToSpeech>(1) }
+
+    DisposableEffect(context) {
+        val engine = TextToSpeech(context) { status ->
             if (status == TextToSpeech.SUCCESS) {
-                engine?.language = Locale.US
-                ttsReady = true
+                ttsHolder[0]?.let { tts ->
+                    tts.language = Locale.US
+                    tts.speak(step1VoicePrompt, TextToSpeech.QUEUE_FLUSH, null, "ultron_step1_guide")
+                }
             }
         }
-        engine
-    }
+        ttsHolder[0] = engine
 
-    LaunchedEffect(ttsReady) {
-        if (ttsReady) {
-            tts?.speak(spokenPrompt, TextToSpeech.QUEUE_FLUSH, null, "setup_step_1_voice")
-        }
-    }
-
-    DisposableEffect(Unit) {
         onDispose {
-            tts?.stop()
-            tts?.shutdown()
+            ttsHolder[0]?.stop()
+            ttsHolder[0]?.shutdown()
+            ttsHolder[0] = null
         }
     }
 
@@ -331,6 +327,7 @@ fun SetupStep1Screen(
             CyberButton(
                 text = "Save & continue",
                 onClick = {
+                    ttsHolder[0]?.stop()
                     onSaveKeyHint(keyText)
                     onContinue()
                 },
