@@ -5,6 +5,9 @@ on:
     branches: [ "main" ]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -48,8 +51,18 @@ jobs:
           mkdir -p dist
           cp app/build/outputs/apk/debug/*.apk dist/Ultron-AI.apk
 
-      - name: Upload APK
+      - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: ultron-ai-apk
           path: dist/Ultron-AI.apk
+
+      - name: Publish APK to GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest-apk
+          name: Ultron AI Latest Build
+          body: "Latest automated debug APK build for Ultron AI."
+          files: dist/Ultron-AI.apk
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
