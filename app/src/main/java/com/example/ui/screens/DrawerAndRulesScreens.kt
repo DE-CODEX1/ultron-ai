@@ -379,6 +379,9 @@ fun ProductivityToolScreen(
         AppScreen.Documents -> "Draft a structured executive brief template with Summary, Key Clauses, and Action Items."
         AppScreen.WebsiteCoding -> "Outline a modern responsive landing page architecture in HTML/CSS/Kotlin with clean UX sections."
         AppScreen.StudyWhiteboard -> "Explain recursion with a simple visual whiteboard diagram and 3 quick practice questions."
+        AppScreen.DeepResearch -> "Run a deep research briefing on the top breakthroughs in mobile AI agents: executive summary, key comparisons, and practical takeaways."
+        AppScreen.LiveGameCommentary -> "Give energetic live esports commentary and tactical callouts for an intense final-circle squad showdown."
+        AppScreen.PictureStudio -> "Design a high-detail futuristic neon poster prompt (lighting, camera lens, palette) plus an engaging Instagram/Facebook post caption."
         else -> "How can Ultron AI help me right now?"
     }
     var prompt by remember(screen) { mutableStateOf(defaultPrompt) }
@@ -650,16 +653,57 @@ fun InfoPageScreen(
                             style = MaterialTheme.typography.bodyLarge
                         )
                         Spacer(modifier = Modifier.height(12.dp))
+                        PricingTierCard("Free Starter", "₹0 / month", "Daily free minutes • Core Gemini chat • Built-in workflows • Voice replies", false)
+                        Spacer(modifier = Modifier.height(8.dp))
+                        PricingTierCard("Pro Neural", "₹299 / month", "Extended voice & vision • Deep Research • Custom routines • Weak network lite", true)
+                        Spacer(modifier = Modifier.height(8.dp))
+                        PricingTierCard("Ultron Ultra", "₹799 / month", "All 25 skills • PC ↔ Phone Bridge • Priority sub-agents • Team reports", false)
+                        Spacer(modifier = Modifier.height(12.dp))
                         CyberButton(
                             text = "Activate Neural Energy Boost (+2 ⚡)",
                             onClick = onBoostEnergy,
-                            accentColor = NeonMagenta,
+                            accentColor = com.example.ui.theme.ElectricBlue,
                             modifier = Modifier.fillMaxWidth()
                         )
                     }
                     else -> {}
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun PricingTierCard(
+    tier: String,
+    price: String,
+    perks: String,
+    highlighted: Boolean
+) {
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = if (highlighted) com.example.ui.theme.BlueContainer else SurfaceElevated,
+        border = BorderStroke(
+            1.dp,
+            if (highlighted) com.example.ui.theme.ElectricBlue else CardStroke
+        ),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(14.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = tier,
+                    color = if (highlighted) com.example.ui.theme.BlueGlow else TextPrimary,
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                )
+                StatusPill(text = price, isPositive = highlighted, isAccent = !highlighted)
+            }
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(perks, color = TextSecondary, style = MaterialTheme.typography.bodySmall)
         }
     }
 }

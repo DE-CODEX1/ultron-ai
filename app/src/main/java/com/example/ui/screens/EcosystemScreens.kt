@@ -748,6 +748,12 @@ fun AdvancedOrOptionalScreen(
                         checked = settings.voiceGuardianEnabled,
                         onCheckedChange = { v -> onUpdate { it.copy(voiceGuardianEnabled = v) } }
                     )
+                    NeonToggleRow(
+                        title = "Weak Network Mode",
+                        subtitle = "Route AI through ultra-fast lite responses on slow mobile data",
+                        checked = settings.weakNetworkMode,
+                        onCheckedChange = { v -> onUpdate { it.copy(weakNetworkMode = v) } }
+                    )
                     Spacer(modifier = Modifier.height(10.dp))
                     CyberOutlinedButton(
                         text = "Manage Phone Permissions",

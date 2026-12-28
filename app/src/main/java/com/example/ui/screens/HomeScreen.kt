@@ -19,15 +19,21 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.AttachFile
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Book
 import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.Cloud
+import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Mood
 import androidx.compose.material.icons.filled.MusicNote
+import androidx.compose.material.icons.filled.RecordVoiceOver
 import androidx.compose.material.icons.filled.School
+import androidx.compose.material.icons.filled.Security
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.Workspaces
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -47,6 +53,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -59,10 +66,13 @@ import com.example.data.MoodEntryEntity
 import com.example.data.UltronSettingsState
 import com.example.ui.AppScreen
 import com.example.ui.components.GlassCard
+import com.example.ui.components.SectionHeader
 import com.example.ui.components.UltronOrbitalHud
+import com.example.ui.theme.BlueContainer
+import com.example.ui.theme.BlueGlow
 import com.example.ui.theme.CardStroke
-import com.example.ui.theme.CyanContainer
 import com.example.ui.theme.CyberGreen
+import com.example.ui.theme.ElectricBlue
 import com.example.ui.theme.ElectricCyan
 import com.example.ui.theme.MagentaContainer
 import com.example.ui.theme.NeonMagenta
@@ -87,6 +97,7 @@ fun HomeScreen(
     onActivateBoost: () -> Unit,
     onRefreshWeather: () -> Unit,
     onLogMood: (String, String) -> Unit,
+    onSelectPersonality: (String) -> Unit,
     onQuickAction: (String) -> Unit,
     onSendPrompt: (String) -> Unit,
     onOpenScreen: (AppScreen) -> Unit,
@@ -112,12 +123,12 @@ fun HomeScreen(
             .fillMaxSize()
             .background(
                 Brush.verticalGradient(
-                    colors = listOf(VoidBlack, SurfaceDark.copy(alpha = 0.35f), VoidBlack)
+                    colors = listOf(VoidBlack, SurfaceDark.copy(alpha = 0.4f), VoidBlack)
                 )
             )
             .padding(contentPadding),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 120.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         // Status Banners Row
         item {
@@ -129,7 +140,7 @@ fun HomeScreen(
                 Surface(
                     shape = RoundedCornerShape(14.dp),
                     color = SurfaceDark,
-                    border = BorderStroke(1.dp, ElectricCyan.copy(alpha = 0.4f)),
+                    border = BorderStroke(1.dp, ElectricBlue.copy(alpha = 0.45f)),
                     modifier = Modifier.weight(1f)
                 ) {
                     Row(
@@ -148,16 +159,16 @@ fun HomeScreen(
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
-                                text = "today • neural standby",
+                                text = if (settings.weakNetworkMode) "Weak network lite mode" else "today • neural standby",
                                 style = MaterialTheme.typography.labelSmall.copy(
-                                    color = TextMuted,
+                                    color = BlueGlow,
                                     fontSize = 9.sp
                                 )
                             )
                         }
                         Surface(
                             shape = RoundedCornerShape(10.dp),
-                            color = ElectricCyan,
+                            color = ElectricBlue,
                             modifier = Modifier
                                 .clip(RoundedCornerShape(10.dp))
                                 .clickable(onClick = onActivateBoost)
@@ -205,7 +216,7 @@ fun HomeScreen(
             }
         }
 
-        // Greeting
+        // Greeting + Hero Tagline
         item {
             Column(
                 modifier = Modifier.fillMaxWidth(),
@@ -217,8 +228,8 @@ fun HomeScreen(
                     textAlign = TextAlign.Center
                 )
                 Text(
-                    text = "${settings.assistantName} is ready to help you.",
-                    style = MaterialTheme.typography.bodyMedium.copy(color = ElectricCyan),
+                    text = "Just say it — ${settings.assistantName} does it",
+                    style = MaterialTheme.typography.bodyMedium.copy(color = BlueGlow, fontWeight = FontWeight.SemiBold),
                     textAlign = TextAlign.Center
                 )
             }
@@ -229,7 +240,7 @@ fun HomeScreen(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(vertical = 4.dp),
+                    .padding(vertical = 2.dp),
                 contentAlignment = Alignment.Center
             ) {
                 UltronOrbitalHud(
@@ -237,6 +248,39 @@ fun HomeScreen(
                     isActive = isListening,
                     onClick = onMicClick
                 )
+            }
+        }
+
+        // 3 Personality Mode Pills
+        item {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                listOf("Friendly", "Professional", "Companion").forEach { mode ->
+                    val active = settings.personalityMode == mode
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = if (active) BlueContainer else SurfaceDark,
+                        border = BorderStroke(1.dp, if (active) ElectricBlue else CardStroke),
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp)
+                            .clip(RoundedCornerShape(50))
+                            .clickable { onSelectPersonality(mode) }
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Text(
+                                text = mode,
+                                style = MaterialTheme.typography.labelLarge.copy(
+                                    color = if (active) BlueGlow else TextSecondary,
+                                    fontSize = 12.sp
+                                ),
+                                maxLines = 1
+                            )
+                        }
+                    }
+                }
             }
         }
 
@@ -274,121 +318,10 @@ fun HomeScreen(
             }
         }
 
-        // 3-Card Widget Grid (Weather | Today | Mood tracker)
-        item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                // Weather Card (Live Open-Meteo)
-                Surface(
-                    shape = RoundedCornerShape(18.dp),
-                    color = SurfaceDark,
-                    border = BorderStroke(1.dp, ElectricCyan.copy(alpha = 0.35f)),
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(112.dp)
-                        .clip(RoundedCornerShape(18.dp))
-                        .clickable(onClick = onRefreshWeather)
-                        .testTag("widget_weather")
-                ) {
-                    Column(
-                        modifier = Modifier.padding(12.dp),
-                        verticalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.Cloud, contentDescription = null, tint = ElectricCyan, modifier = Modifier.size(16.dp))
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text("Weather", style = MaterialTheme.typography.labelSmall.copy(color = TextSecondary))
-                        }
-                        if (weather.isLoading) {
-                            CircularProgressIndicator(modifier = Modifier.size(18.dp), color = ElectricCyan, strokeWidth = 2.dp)
-                        } else {
-                            Text(
-                                text = weather.tempCelsius,
-                                style = MaterialTheme.typography.headlineLarge.copy(color = TextPrimary, fontSize = 22.sp)
-                            )
-                        }
-                        Text(
-                            text = weather.condition,
-                            style = MaterialTheme.typography.bodySmall.copy(color = ElectricCyan),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                }
-
-                // Today Card
-                Surface(
-                    shape = RoundedCornerShape(18.dp),
-                    color = SurfaceDark,
-                    border = BorderStroke(1.dp, NeonMagenta.copy(alpha = 0.35f)),
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(112.dp)
-                        .testTag("widget_today")
-                ) {
-                    Column(
-                        modifier = Modifier.padding(12.dp),
-                        verticalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.CalendarToday, contentDescription = null, tint = NeonMagenta, modifier = Modifier.size(15.dp))
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text("Today", style = MaterialTheme.typography.labelSmall.copy(color = TextSecondary))
-                        }
-                        Text(
-                            text = dateDayNum,
-                            style = MaterialTheme.typography.headlineLarge.copy(color = TextPrimary, fontSize = 22.sp)
-                        )
-                        Text(
-                            text = dateDaySub,
-                            style = MaterialTheme.typography.bodySmall.copy(color = NeonMagenta),
-                            maxLines = 1
-                        )
-                    }
-                }
-
-                // Mood Tracker Card
-                Surface(
-                    shape = RoundedCornerShape(18.dp),
-                    color = SurfaceDark,
-                    border = BorderStroke(1.dp, CyberGreen.copy(alpha = 0.35f)),
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(112.dp)
-                        .clip(RoundedCornerShape(18.dp))
-                        .clickable { showMoodDialog = true }
-                        .testTag("widget_mood")
-                ) {
-                    Column(
-                        modifier = Modifier.padding(12.dp),
-                        verticalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.Mood, contentDescription = null, tint = CyberGreen, modifier = Modifier.size(16.dp))
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text("Mood", style = MaterialTheme.typography.labelSmall.copy(color = TextSecondary))
-                        }
-                        Text(
-                            text = latestMood?.mood ?: "Warm",
-                            style = MaterialTheme.typography.titleMedium.copy(color = TextPrimary),
-                            maxLines = 1
-                        )
-                        Text(
-                            text = latestMood?.subtitle ?: "All good",
-                            style = MaterialTheme.typography.bodySmall.copy(color = CyberGreen),
-                            maxLines = 1
-                        )
-                    }
-                }
-            }
-        }
-
-        // Quick Input Bar
+        // Quick Voice + Text Input Bar
         item {
             GlassCard(
-                borderColor = ElectricCyan.copy(alpha = 0.4f),
+                borderColor = ElectricBlue.copy(alpha = 0.5f),
                 containerColor = SurfaceElevated
             ) {
                 Row(
@@ -417,8 +350,8 @@ fun HomeScreen(
                         },
                         singleLine = true,
                         colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = ColorTransparent,
-                            unfocusedBorderColor = ColorTransparent,
+                            focusedBorderColor = Color.Transparent,
+                            unfocusedBorderColor = Color.Transparent,
                             focusedTextColor = TextPrimary,
                             unfocusedTextColor = TextPrimary
                         ),
@@ -426,9 +359,15 @@ fun HomeScreen(
                             .weight(1f)
                             .testTag("home_prompt_input")
                     )
+                    IconButton(
+                        onClick = onMicClick,
+                        modifier = Modifier.testTag("home_inline_mic")
+                    ) {
+                        Icon(Icons.Default.Mic, contentDescription = "Voice Input", tint = BlueGlow)
+                    }
                     Surface(
                         shape = CircleShape,
-                        color = ElectricCyan,
+                        color = ElectricBlue,
                         modifier = Modifier
                             .size(44.dp)
                             .clip(CircleShape)
@@ -451,6 +390,166 @@ fun HomeScreen(
                                 modifier = Modifier.size(20.dp)
                             )
                         }
+                    }
+                }
+            }
+        }
+
+        // 3-Card Widget Grid (Weather | Today | Mood tracker)
+        item {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(18.dp),
+                    color = SurfaceDark,
+                    border = BorderStroke(1.dp, ElectricBlue.copy(alpha = 0.35f)),
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(108.dp)
+                        .clip(RoundedCornerShape(18.dp))
+                        .clickable(onClick = onRefreshWeather)
+                        .testTag("widget_weather")
+                ) {
+                    Column(
+                        modifier = Modifier.padding(12.dp),
+                        verticalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Default.Cloud, contentDescription = null, tint = BlueGlow, modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text("Weather", style = MaterialTheme.typography.labelSmall.copy(color = TextSecondary))
+                        }
+                        if (weather.isLoading) {
+                            CircularProgressIndicator(modifier = Modifier.size(18.dp), color = BlueGlow, strokeWidth = 2.dp)
+                        } else {
+                            Text(
+                                text = weather.tempCelsius,
+                                style = MaterialTheme.typography.headlineLarge.copy(color = TextPrimary, fontSize = 22.sp)
+                            )
+                        }
+                        Text(
+                            text = weather.condition,
+                            style = MaterialTheme.typography.bodySmall.copy(color = BlueGlow),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+
+                Surface(
+                    shape = RoundedCornerShape(18.dp),
+                    color = SurfaceDark,
+                    border = BorderStroke(1.dp, NeonMagenta.copy(alpha = 0.35f)),
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(108.dp)
+                        .testTag("widget_today")
+                ) {
+                    Column(
+                        modifier = Modifier.padding(12.dp),
+                        verticalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Default.CalendarToday, contentDescription = null, tint = NeonMagenta, modifier = Modifier.size(15.dp))
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text("Today", style = MaterialTheme.typography.labelSmall.copy(color = TextSecondary))
+                        }
+                        Text(
+                            text = dateDayNum,
+                            style = MaterialTheme.typography.headlineLarge.copy(color = TextPrimary, fontSize = 22.sp)
+                        )
+                        Text(
+                            text = dateDaySub,
+                            style = MaterialTheme.typography.bodySmall.copy(color = NeonMagenta),
+                            maxLines = 1
+                        )
+                    }
+                }
+
+                Surface(
+                    shape = RoundedCornerShape(18.dp),
+                    color = SurfaceDark,
+                    border = BorderStroke(1.dp, CyberGreen.copy(alpha = 0.35f)),
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(108.dp)
+                        .clip(RoundedCornerShape(18.dp))
+                        .clickable { showMoodDialog = true }
+                        .testTag("widget_mood")
+                ) {
+                    Column(
+                        modifier = Modifier.padding(12.dp),
+                        verticalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Default.Mood, contentDescription = null, tint = CyberGreen, modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text("Mood", style = MaterialTheme.typography.labelSmall.copy(color = TextSecondary))
+                        }
+                        Text(
+                            text = latestMood?.mood ?: "Warm",
+                            style = MaterialTheme.typography.titleMedium.copy(color = TextPrimary),
+                            maxLines = 1
+                        )
+                        Text(
+                            text = latestMood?.subtitle ?: "All good",
+                            style = MaterialTheme.typography.bodySmall.copy(color = CyberGreen),
+                            maxLines = 1
+                        )
+                    }
+                }
+            }
+        }
+
+        // 4 Core Capability Pillars Quick Grid + Explore All 18 Capabilities CTA
+        item {
+            SectionHeader("ULTRON AI SYSTEM PILLARS", accentColor = ElectricBlue)
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                    HomePillarCard("Talk & Control", "Voice, Calls, WA", Icons.Default.RecordVoiceOver, Modifier.weight(1f)) {
+                        onOpenScreen(AppScreen.UltronHome)
+                    }
+                    HomePillarCard("Sees & Acts", "Vision & Games", Icons.Default.Visibility, Modifier.weight(1f)) {
+                        onOpenScreen(AppScreen.Scanner)
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                    HomePillarCard("Does Real Work", "Code & Research", Icons.Default.Workspaces, Modifier.weight(1f)) {
+                        onOpenScreen(AppScreen.DeepResearch)
+                    }
+                    HomePillarCard("Yours & Private", "Guardian & PC", Icons.Default.Security, Modifier.weight(1f)) {
+                        onOpenScreen(AppScreen.Advanced)
+                    }
+                }
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = BlueContainer,
+                    border = BorderStroke(1.dp, ElectricBlue.copy(alpha = 0.6f)),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .clickable { onOpenScreen(AppScreen.UltronHome) }
+                        .testTag("home_explore_hub_button")
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Explore All 18 Capabilities & Updates",
+                            color = BlueGlow,
+                            style = MaterialTheme.typography.labelLarge
+                        )
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowForward,
+                            contentDescription = null,
+                            tint = BlueGlow,
+                            modifier = Modifier.size(18.dp)
+                        )
                     }
                 }
             }
@@ -503,7 +602,43 @@ fun HomeScreen(
     }
 }
 
-private val ColorTransparent = androidx.compose.ui.graphics.Color.Transparent
+@Composable
+private fun HomePillarCard(
+    title: String,
+    subtitle: String,
+    icon: ImageVector,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = SurfaceDark,
+        border = BorderStroke(1.dp, ElectricBlue.copy(alpha = 0.35f)),
+        modifier = modifier
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(onClick = onClick)
+    ) {
+        Row(
+            modifier = Modifier.padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Surface(
+                shape = RoundedCornerShape(10.dp),
+                color = BlueContainer,
+                modifier = Modifier.size(34.dp)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(icon, contentDescription = null, tint = BlueGlow, modifier = Modifier.size(18.dp))
+                }
+            }
+            Spacer(modifier = Modifier.width(8.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.labelLarge.copy(color = TextPrimary, fontSize = 12.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(subtitle, style = MaterialTheme.typography.bodySmall.copy(color = TextMuted, fontSize = 10.sp), maxLines = 1)
+            }
+        }
+    }
+}
 
 @Composable
 private fun QuickChip(
@@ -515,8 +650,8 @@ private fun QuickChip(
 ) {
     Surface(
         shape = RoundedCornerShape(50),
-        color = CyanContainer,
-        border = BorderStroke(1.dp, ElectricCyan.copy(alpha = 0.5f)),
+        color = BlueContainer,
+        border = BorderStroke(1.dp, ElectricBlue.copy(alpha = 0.5f)),
         modifier = modifier
             .height(48.dp)
             .clip(RoundedCornerShape(50))
@@ -528,7 +663,7 @@ private fun QuickChip(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center
         ) {
-            Icon(icon, contentDescription = null, tint = ElectricCyan, modifier = Modifier.size(16.dp))
+            Icon(icon, contentDescription = null, tint = BlueGlow, modifier = Modifier.size(16.dp))
             Spacer(modifier = Modifier.width(6.dp))
             Text(
                 text = label,

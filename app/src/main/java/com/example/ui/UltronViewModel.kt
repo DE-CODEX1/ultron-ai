@@ -223,7 +223,9 @@ class UltronViewModel(application: Application) : AndroidViewModel(application) 
             companionMode = s.companionMode,
             language = s.language,
             rules = activeRules,
-            activeSkills = activeSkillNames
+            activeSkills = activeSkillNames,
+            personalityMode = s.personalityMode,
+            weakNetworkMode = s.weakNetworkMode
         )
     }
 

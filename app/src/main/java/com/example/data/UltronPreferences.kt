@@ -92,7 +92,9 @@ data class UltronSettingsState(
     val voiceGuardianEnabled: Boolean = true,
     val pcBridgePaired: Boolean = false,
     val pcHostName: String = "",
-    val mapsPlacesEnabled: Boolean = false
+    val mapsPlacesEnabled: Boolean = false,
+    val weakNetworkMode: Boolean = false,
+    val personalityMode: String = "Companion" // Friendly | Professional | Companion
 )
 
 class UltronPreferences(private val context: Context) {
@@ -163,6 +165,8 @@ class UltronPreferences(private val context: Context) {
         val PC_PAIRED = booleanPreferencesKey("pc_paired")
         val PC_HOST = stringPreferencesKey("pc_host")
         val MAPS_PLACES = booleanPreferencesKey("maps_places")
+        val WEAK_NETWORK = booleanPreferencesKey("weak_network_mode")
+        val PERSONALITY_MODE = stringPreferencesKey("personality_mode")
     }
 
     val settingsFlow: Flow<UltronSettingsState> = context.ultronDataStore.data.map { p ->
@@ -218,7 +222,9 @@ class UltronPreferences(private val context: Context) {
             voiceGuardianEnabled = p[Keys.VOICE_GUARDIAN] ?: true,
             pcBridgePaired = p[Keys.PC_PAIRED] ?: false,
             pcHostName = p[Keys.PC_HOST] ?: "",
-            mapsPlacesEnabled = p[Keys.MAPS_PLACES] ?: false
+            mapsPlacesEnabled = p[Keys.MAPS_PLACES] ?: false,
+            weakNetworkMode = p[Keys.WEAK_NETWORK] ?: false,
+            personalityMode = p[Keys.PERSONALITY_MODE] ?: "Companion"
         )
     }
 
@@ -276,7 +282,9 @@ class UltronPreferences(private val context: Context) {
                 voiceGuardianEnabled = p[Keys.VOICE_GUARDIAN] ?: true,
                 pcBridgePaired = p[Keys.PC_PAIRED] ?: false,
                 pcHostName = p[Keys.PC_HOST] ?: "",
-                mapsPlacesEnabled = p[Keys.MAPS_PLACES] ?: false
+                mapsPlacesEnabled = p[Keys.MAPS_PLACES] ?: false,
+                weakNetworkMode = p[Keys.WEAK_NETWORK] ?: false,
+                personalityMode = p[Keys.PERSONALITY_MODE] ?: "Companion"
             )
             val next = block(current)
             p[Keys.SETUP_COMPLETED] = next.setupCompleted
@@ -331,6 +339,8 @@ class UltronPreferences(private val context: Context) {
             p[Keys.PC_PAIRED] = next.pcBridgePaired
             p[Keys.PC_HOST] = next.pcHostName
             p[Keys.MAPS_PLACES] = next.mapsPlacesEnabled
+            p[Keys.WEAK_NETWORK] = next.weakNetworkMode
+            p[Keys.PERSONALITY_MODE] = next.personalityMode
         }
     }
 }

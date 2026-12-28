@@ -38,6 +38,7 @@ import com.example.ui.components.UltronTopBar
 import com.example.ui.screens.AdvancedOrOptionalScreen
 import com.example.ui.screens.BackupScreen
 import com.example.ui.screens.ChatScreen
+import com.example.ui.screens.CommandHubScreen
 import com.example.ui.screens.ConnectorsScreen
 import com.example.ui.screens.EmailSettingsScreen
 import com.example.ui.screens.GroupsReportsScreen
@@ -247,6 +248,10 @@ private fun UltronAppRoot(
                                 onActivateBoost = { vm.activateFreeModeBoost() },
                                 onRefreshWeather = { vm.refreshWeather() },
                                 onLogMood = { m, s -> vm.logMood(m, s) },
+                                onSelectPersonality = { mode ->
+                                    vm.updateSettings { it.copy(personalityMode = mode) }
+                                    vm.showToast("Personality: $mode")
+                                },
                                 onQuickAction = { prompt ->
                                     vm.navigateTo(AppScreen.Chat)
                                     vm.sendChatMessage(prompt)
@@ -268,6 +273,7 @@ private fun UltronAppRoot(
                                 onSendMessage = { txt, uri, label, mime ->
                                     vm.sendChatMessage(txt, uri, label, mime)
                                 },
+                                onMicClick = { launchVoiceCommand() },
                                 onSpeak = { vm.speakText(it) },
                                 onClearChat = { vm.clearChatHistory() },
                                 onCopiedToast = { vm.showToast("Copied to clipboard") },
@@ -294,11 +300,21 @@ private fun UltronAppRoot(
                                 contentPadding = innerPadding
                             )
 
-                            AppScreen.UltronHome -> UltronHomeControlScreen(
+                            AppScreen.UltronHome -> CommandHubScreen(
                                 settings = settings,
                                 rulesCount = rules.count { it.enabled },
                                 skillsEnabledCount = skills.count { it.enabled },
                                 onNavigate = { vm.navigateTo(it) },
+                                onSelectPersonality = { mode ->
+                                    vm.updateSettings { it.copy(personalityMode = mode) }
+                                    vm.showToast("Personality: $mode")
+                                },
+                                onToggleWeakNetwork = { enabled ->
+                                    vm.updateSettings { it.copy(weakNetworkMode = enabled) }
+                                    vm.showToast(if (enabled) "Weak Network Lite Mode ON" else "Standard AI Mode ON")
+                                },
+                                onMicClick = { launchVoiceCommand() },
+                                onActionFeedback = { vm.showToast(it) },
                                 contentPadding = innerPadding
                             )
 
@@ -306,7 +322,10 @@ private fun UltronAppRoot(
                             AppScreen.Marketing,
                             AppScreen.Documents,
                             AppScreen.WebsiteCoding,
-                            AppScreen.StudyWhiteboard -> ProductivityToolScreen(
+                            AppScreen.StudyWhiteboard,
+                            AppScreen.DeepResearch,
+                            AppScreen.LiveGameCommentary,
+                            AppScreen.PictureStudio -> ProductivityToolScreen(
                                 screen = currentScreen,
                                 isLoading = isToolLoading,
                                 output = toolOutput,

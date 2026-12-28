@@ -5,9 +5,18 @@ import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,6 +33,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -35,6 +45,7 @@ import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -68,9 +79,11 @@ import com.example.data.UltronSettingsState
 import com.example.ui.components.GlassCard
 import com.example.ui.components.StatusPill
 import com.example.ui.components.UltronLogoAvatar
-import com.example.ui.theme.CardStroke
+import com.example.ui.theme.BlueContainer
+import com.example.ui.theme.BlueGlow
 import com.example.ui.theme.CrimsonContainer
 import com.example.ui.theme.CyanContainer
+import com.example.ui.theme.ElectricBlue
 import com.example.ui.theme.ElectricCyan
 import com.example.ui.theme.MagentaContainer
 import com.example.ui.theme.NeonMagenta
@@ -89,6 +102,7 @@ fun ChatScreen(
     streamingText: String?,
     isLoading: Boolean,
     onSendMessage: (String, Uri?, String?, String?) -> Unit,
+    onMicClick: () -> Unit,
     onSpeak: (String) -> Unit,
     onClearChat: () -> Unit,
     onCopiedToast: () -> Unit,
@@ -142,7 +156,7 @@ fun ChatScreen(
             .fillMaxSize()
             .background(VoidBlack)
             .padding(contentPadding)
-            .padding(bottom = 92.dp) // Leave clear room for floating bottom nav dock
+            .padding(bottom = 92.dp)
     ) {
         // Subtle status header strip
         Row(
@@ -154,12 +168,12 @@ fun ChatScreen(
         ) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 StatusPill(
-                    text = if (settings.incognitoMode) "INCOGNITO" else "${settings.companionMode.uppercase()} MODE",
+                    text = if (settings.incognitoMode) "INCOGNITO" else settings.personalityMode.uppercase(),
                     isAccent = !settings.incognitoMode,
                     isPositive = false
                 )
                 StatusPill(
-                    text = settings.language.substringBefore(" "),
+                    text = if (settings.weakNetworkMode) "LITE NET" else settings.language.substringBefore(" "),
                     isPositive = true
                 )
             }
@@ -181,27 +195,66 @@ fun ChatScreen(
                     .padding(horizontal = 24.dp),
                 contentAlignment = Alignment.Center
             ) {
-                GlassCard(
-                    borderColor = ElectricCyan.copy(alpha = 0.45f),
-                    containerColor = SurfaceDark
-                ) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier.fillMaxWidth()
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    GlassCard(
+                        borderColor = ElectricBlue.copy(alpha = 0.55f),
+                        containerColor = SurfaceDark
                     ) {
-                        UltronLogoAvatar(size = 64.dp, ringWidth = 2.dp)
-                        Spacer(modifier = Modifier.height(14.dp))
-                        Text(
-                            text = "Ultron AI se kuchh bhi poochho — text likho, ya image / PDF / .md file bhejo.",
-                            style = MaterialTheme.typography.bodyLarge.copy(color = TextPrimary),
-                            textAlign = TextAlign.Center
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(
-                            text = "Powered by Gemini AI • Streaming Multimodal Core",
-                            style = MaterialTheme.typography.labelSmall.copy(color = ElectricCyan),
-                            textAlign = TextAlign.Center
-                        )
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            UltronLogoAvatar(size = 64.dp, ringWidth = 2.dp)
+                            Spacer(modifier = Modifier.height(14.dp))
+                            Text(
+                                text = "Ultron AI se kuchh bhi poochho — text likho, ya image / PDF / .md file bhejo.",
+                                style = MaterialTheme.typography.bodyLarge.copy(color = TextPrimary),
+                                textAlign = TextAlign.Center
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text(
+                                text = "Just say it — Ultron AI does it",
+                                style = MaterialTheme.typography.labelSmall.copy(color = BlueGlow),
+                                textAlign = TextAlign.Center
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(14.dp))
+
+                    val quickPrompts = listOf(
+                        "Deep Research: AI Trends" to "Do a concise deep research summary on the biggest AI breakthroughs right now.",
+                        "Write Kotlin Code" to "Write a clean Kotlin coroutine retry helper with exponential backoff.",
+                        "Game Commentary" to "Act as a hyped esports live game commentator giving tips for winning a clutch 1v3 match.",
+                        "Image Poster Idea" to "Create a viral cyberpunk poster prompt and Instagram caption for Ultron AI."
+                    )
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        quickPrompts.forEach { (label, prompt) ->
+                            Surface(
+                                shape = RoundedCornerShape(50),
+                                color = BlueContainer,
+                                border = BorderStroke(1.dp, ElectricBlue.copy(alpha = 0.5f)),
+                                modifier = Modifier
+                                    .height(48.dp)
+                                    .clip(RoundedCornerShape(50))
+                                    .clickable {
+                                        onSendMessage(prompt, null, null, null)
+                                    }
+                            ) {
+                                Box(
+                                    contentAlignment = Alignment.Center,
+                                    modifier = Modifier.padding(horizontal = 14.dp)
+                                ) {
+                                    Text(label, color = BlueGlow, style = MaterialTheme.typography.labelLarge)
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -215,14 +268,19 @@ fun ChatScreen(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 items(messages, key = { it.id }) { msg ->
-                    ChatBubble(
-                        message = msg,
-                        onCopy = {
-                            clipboard.setText(AnnotatedString(msg.text))
-                            onCopiedToast()
-                        },
-                        onSpeak = { onSpeak(msg.text) }
-                    )
+                    AnimatedVisibility(
+                        visible = true,
+                        enter = fadeIn(tween(220)) + slideInVertically(tween(220)) { it / 3 }
+                    ) {
+                        ChatBubble(
+                            message = msg,
+                            onCopy = {
+                                clipboard.setText(AnnotatedString(msg.text))
+                                onCopiedToast()
+                            },
+                            onSpeak = { onSpeak(msg.text) }
+                        )
+                    }
                 }
 
                 if (streamingText != null) {
@@ -230,7 +288,7 @@ fun ChatScreen(
                         ChatBubble(
                             message = ChatMessageEntity(
                                 role = "model",
-                                text = streamingText.ifEmpty { "Thinking..." }
+                                text = streamingText
                             ),
                             isStreaming = streamingText.isEmpty(),
                             onCopy = {},
@@ -281,11 +339,11 @@ fun ChatScreen(
             }
         }
 
-        // Rounded input dock
+        // Rounded Voice + Text input dock
         Surface(
             shape = RoundedCornerShape(24.dp),
             color = SurfaceElevated,
-            border = BorderStroke(1.dp, ElectricCyan.copy(alpha = 0.4f)),
+            border = BorderStroke(1.dp, ElectricBlue.copy(alpha = 0.5f)),
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 14.dp, vertical = 8.dp)
@@ -301,7 +359,7 @@ fun ChatScreen(
                         onClick = { showAttachMenu = true },
                         modifier = Modifier.testTag("chat_attach_button")
                     ) {
-                        Icon(Icons.Default.AttachFile, contentDescription = "Attach image or file", tint = ElectricCyan)
+                        Icon(Icons.Default.AttachFile, contentDescription = "Attach image or file", tint = BlueGlow)
                     }
                     DropdownMenu(
                         expanded = showAttachMenu,
@@ -310,7 +368,7 @@ fun ChatScreen(
                     ) {
                         DropdownMenuItem(
                             text = { Text("Pick Image", color = TextPrimary) },
-                            leadingIcon = { Icon(Icons.Default.Image, null, tint = ElectricCyan) },
+                            leadingIcon = { Icon(Icons.Default.Image, null, tint = BlueGlow) },
                             onClick = {
                                 showAttachMenu = false
                                 imagePicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
@@ -343,9 +401,16 @@ fun ChatScreen(
                         .testTag("chat_input_field")
                 )
 
+                IconButton(
+                    onClick = onMicClick,
+                    modifier = Modifier.testTag("chat_inline_mic_button")
+                ) {
+                    Icon(Icons.Default.Mic, contentDescription = "Voice input", tint = BlueGlow)
+                }
+
                 Surface(
                     shape = CircleShape,
-                    color = if (isLoading) SurfaceDark else ElectricCyan,
+                    color = if (isLoading) SurfaceDark else ElectricBlue,
                     modifier = Modifier
                         .size(44.dp)
                         .clip(CircleShape)
@@ -360,7 +425,7 @@ fun ChatScreen(
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         if (isLoading) {
-                            CircularProgressIndicator(modifier = Modifier.size(18.dp), color = ElectricCyan, strokeWidth = 2.dp)
+                            CircularProgressIndicator(modifier = Modifier.size(18.dp), color = BlueGlow, strokeWidth = 2.dp)
                         } else {
                             Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Send message", tint = VoidBlack, modifier = Modifier.size(20.dp))
                         }
@@ -387,7 +452,7 @@ private fun ChatBubble(
     val border = when {
         message.isError -> ReactorCrimson.copy(alpha = 0.6f)
         isUser -> NeonMagenta.copy(alpha = 0.5f)
-        else -> ElectricCyan.copy(alpha = 0.4f)
+        else -> ElectricBlue.copy(alpha = 0.45f)
     }
 
     Row(
@@ -408,7 +473,7 @@ private fun ChatBubble(
             ),
             color = bg,
             border = BorderStroke(1.dp, border),
-            modifier = Modifier.widthIn(max = 290.dp)
+            modifier = Modifier.widthIn(max = 292.dp)
         ) {
             Column(modifier = Modifier.padding(12.dp)) {
                 if (!message.attachmentUri.isNullOrBlank() && message.attachmentLabel == "Photo attachment") {
@@ -428,11 +493,7 @@ private fun ChatBubble(
                 }
 
                 if (isStreaming) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        CircularProgressIndicator(modifier = Modifier.size(14.dp), color = ElectricCyan, strokeWidth = 2.dp)
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text("Thinking...", color = ElectricCyan, style = MaterialTheme.typography.bodyMedium)
-                    }
+                    AnimatedAiWaveform()
                 } else {
                     Text(
                         text = message.text,
@@ -451,11 +512,50 @@ private fun ChatBubble(
                             Icon(Icons.Default.ContentCopy, contentDescription = "Copy reply", tint = TextSecondary, modifier = Modifier.size(16.dp))
                         }
                         IconButton(onClick = onSpeak) {
-                            Icon(Icons.AutoMirrored.Filled.VolumeUp, contentDescription = "Speak reply", tint = ElectricCyan, modifier = Modifier.size(16.dp))
+                            Icon(Icons.AutoMirrored.Filled.VolumeUp, contentDescription = "Speak reply", tint = BlueGlow, modifier = Modifier.size(16.dp))
                         }
                     }
                 }
             }
         }
+    }
+}
+
+/**
+ * Glowing pulsing neural bars displayed while Ultron AI is composing a response.
+ */
+@Composable
+private fun AnimatedAiWaveform() {
+    val transition = rememberInfiniteTransition(label = "ai_wave")
+    val barHeights = (0..4).map { idx ->
+        transition.animateFloat(
+            initialValue = 6f,
+            targetValue = 22f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 380 + idx * 70),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "bar_$idx"
+        )
+    }
+
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        modifier = Modifier.padding(vertical = 4.dp)
+    ) {
+        barHeights.forEachIndexed { idx, h ->
+            Box(
+                modifier = Modifier
+                    .width(4.dp)
+                    .height(h.value.dp)
+                    .background(
+                        if (idx % 2 == 0) ElectricBlue else ElectricCyan,
+                        RoundedCornerShape(4.dp)
+                    )
+            )
+        }
+        Spacer(modifier = Modifier.width(8.dp))
+        Text("Ultron AI is thinking...", color = BlueGlow, style = MaterialTheme.typography.bodySmall)
     }
 }

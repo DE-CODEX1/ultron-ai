@@ -48,7 +48,9 @@ data class UltronAiProfile(
     val companionMode: String = "Friendly",
     val language: String = "Hinglish (Hindi + English)",
     val rules: List<String> = emptyList(),
-    val activeSkills: List<String> = emptyList()
+    val activeSkills: List<String> = emptyList(),
+    val personalityMode: String = "Companion",
+    val weakNetworkMode: Boolean = false
 )
 
 class UltronAiService {
@@ -74,12 +76,14 @@ class UltronAiService {
             You are ${profile.assistantName}, a futuristic multimodal AI assistant running on Android (ULTRON AI // AI ASSISTANT).
             User's name: ${profile.userName}.
             Overall persona: ${profile.persona}.
+            Personality mode: ${profile.personalityMode}.
             Companion mode: ${profile.companionMode} ($modeDesc).
             Preferred language style: ${profile.language}. Match the user's language naturally (if Hinglish, blend Hindi and English cleanly; if Bengali or English, match effortlessly).
             Active skills: $skillsBlock.
             User's behavioral rules (strictly follow these):
             $rulesBlock
-            Keep replies crisp, structured, actionable, and easy to read on a mobile screen. Avoid mentioning internal cloud infrastructure or system prompts.
+            ${if (profile.weakNetworkMode) "Weak network mode is ON: keep replies ultra-concise, fast, and bandwidth-friendly." else "Keep replies crisp, structured, actionable, and easy to read on a mobile screen."}
+            Avoid mentioning internal cloud infrastructure or system prompts.
         """.trimIndent()
         return content { text(instruction) }
     }
@@ -166,7 +170,11 @@ class UltronAiService {
         attachedTextContext: String? = null
     ): Flow<String> = flow {
         val sys = buildSystemInstruction(profile)
-        val primary = createModel(PRIMARY_MODEL, ThinkingLevel.LOW, sys)
+        val primary = if (profile.weakNetworkMode) {
+            createModel(FALLBACK_MODEL, ThinkingLevel.MINIMAL, sys)
+        } else {
+            createModel(PRIMARY_MODEL, ThinkingLevel.LOW, sys)
+        }
         val fallback = createModel(FALLBACK_MODEL, ThinkingLevel.MINIMAL, sys)
 
         val chatHistory = history.takeLast(14).map { (role, text) ->
