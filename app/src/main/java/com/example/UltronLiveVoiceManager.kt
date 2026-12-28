@@ -4,10 +4,12 @@ import com.google.firebase.Firebase
 import com.google.firebase.ai.ai
 import com.google.firebase.ai.type.GenerativeBackend
 import com.google.firebase.ai.type.LiveSession
+import com.google.firebase.ai.type.PublicPreviewAPI
 import com.google.firebase.ai.type.ResponseModality
 import com.google.firebase.ai.type.content
 import com.google.firebase.ai.type.liveGenerationConfig
 
+@OptIn(PublicPreviewAPI::class)
 class UltronLiveVoiceManager {
     private var session: LiveSession? = null
 
