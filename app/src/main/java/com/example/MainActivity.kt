@@ -78,6 +78,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             UltronTheme {
                 UltronAppRoot()
+                GitHubUpdateDialogHost(currentVersionName = "1.0")
             }
         }
     }
