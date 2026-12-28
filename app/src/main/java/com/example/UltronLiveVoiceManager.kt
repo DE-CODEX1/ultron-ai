@@ -2,14 +2,12 @@ package com.example
 
 import com.google.firebase.Firebase
 import com.google.firebase.ai.ai
-import com.google.firebase.ai.type.ExperimentalFirebaseAI
 import com.google.firebase.ai.type.GenerativeBackend
 import com.google.firebase.ai.type.LiveSession
 import com.google.firebase.ai.type.ResponseModality
 import com.google.firebase.ai.type.content
 import com.google.firebase.ai.type.liveGenerationConfig
 
-@OptIn(ExperimentalFirebaseAI::class)
 class UltronLiveVoiceManager {
     private var session: LiveSession? = null
 
@@ -29,7 +27,7 @@ class UltronLiveVoiceManager {
         liveSession.startAudioConversation()
     }
 
-    fun stopLiveVoice() {
+    suspend fun stopLiveVoice() {
         session?.close()
         session = null
     }
