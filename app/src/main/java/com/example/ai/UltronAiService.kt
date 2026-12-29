@@ -6,8 +6,10 @@ import com.google.firebase.Firebase
 import com.google.firebase.ai.GenerativeModel
 import com.google.firebase.ai.ai
 import com.google.firebase.ai.type.Content
+import com.google.firebase.ai.type.ImagePart
 import com.google.firebase.ai.type.QuotaExceededException
 import com.google.firebase.ai.type.RequestTimeoutException
+import com.google.firebase.ai.type.ResponseModality
 import com.google.firebase.ai.type.ServerException
 import com.google.firebase.ai.type.ThinkingLevel
 import com.google.firebase.ai.type.content
@@ -319,4 +321,39 @@ class UltronAiService {
         Log.e(TAG, "Quick generation failed", e)
         Result.failure(e)
     }
+
+    suspend fun generateImage(prompt: String): Result<Bitmap> = try {
+        val clean = prompt.trim()
+        if (clean.isEmpty()) {
+            return Result.failure(IllegalArgumentException("Enter an image prompt first."))
+        }
+        val imageModel = Firebase.ai.generativeModel(
+            modelName = "gemini-nano-banana-2.1",
+            generationConfig = generationConfig {
+                responseModalities = listOf(ResponseModality.IMAGE)
+            }
+        )
+        val bitmap = withTimeout(60_000L) {
+            val response = imageModel.generateContent(clean)
+            response.candidates.firstOrNull()
+                ?.content?.parts?.filterIsInstance<ImagePart>()
+                ?.firstOrNull()?.image
+        }
+        if (bitmap != null) {
+            Result.success(bitmap)
+        } else {
+            Result.failure(IllegalStateException("No image was returned by the model."))
+        }
+    } catch (e: TimeoutCancellationException) {
+        currentCoroutineContext().ensureActive()
+        Result.failure(IllegalStateException("Image generation timed out after 60 seconds."))
+    } catch (e: QuotaExceededException) {
+        Result.failure(IllegalStateException("Quota exceeded or billing plan upgrade required for image generation."))
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Log.e(TAG, "Image generation failed", e)
+        Result.failure(e)
+    }
 }
+

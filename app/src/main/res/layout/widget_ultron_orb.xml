@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@android:color/transparent"
+    android:padding="8dp">
+
+    <LinearLayout
+        android:id="@+id/widget_container"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_centerInParent="true"
+        android:gravity="center"
+        android:orientation="vertical">
+
+        <!-- Outer Atmospheric Glow Vector -->
+        <RelativeLayout
+            android:layout_width="120dp"
+            android:layout_height="120dp"
+            android:gravity="center">
+
+            <ImageView
+                android:id="@+id/widget_orb_glow"
+                android:layout_width="120dp"
+                android:layout_height="120dp"
+                android:contentDescription="Ultron AI Orb"
+                android:src="@drawable/ultron_orb_glow_vector" />
+
+            <TextView
+                android:id="@+id/widget_branding"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_centerInParent="true"
+                android:letterSpacing="0.15"
+                android:text="ULTRON AI"
+                android:textColor="#FFFFFF"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+        </RelativeLayout>
+
+        <!-- Status String Indicator -->
+        <TextView
+            android:id="@+id/widget_status_text"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="Ready"
+            android:textColor="#00E5FF"
+            android:textSize="11sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <!-- Quick Voice Action Trigger -->
+    <ImageButton
+        android:id="@+id/widget_mic_button"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:layout_alignBottom="@id/widget_container"
+        android:layout_alignEnd="@id/widget_container"
+        android:background="@drawable/mic_button_background"
+        android:contentDescription="Start Voice Interaction"
+        android:padding="8dp"
+        android:src="@android:drawable/ic_btn_speak_now" />
+
+</RelativeLayout>

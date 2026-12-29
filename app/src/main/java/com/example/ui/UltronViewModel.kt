@@ -7,11 +7,13 @@ import android.net.Uri
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.ai.NetworkStatus
 import com.example.ai.UltronAiProfile
 import com.example.ai.UltronAiService
 import com.example.ai.UltronVoiceManager
 import com.example.ai.WeatherService
 import com.example.ai.WeatherSnapshot
+import com.example.ai.observeNetworkStatus
 import com.example.data.ChatMessageEntity
 import com.example.data.MoodEntryEntity
 import com.example.data.NotificationAlertEntity
@@ -58,6 +60,13 @@ data class VisionAnalysisState(
     val error: String? = null,
     val isRecording: Boolean = false
 )
+
+sealed interface ImageGenUiState {
+    data object Idle : ImageGenUiState
+    data object Loading : ImageGenUiState
+    data class Success(val bitmap: Bitmap, val prompt: String) : ImageGenUiState
+    data class Error(val message: String) : ImageGenUiState
+}
 
 class UltronViewModel(application: Application) : AndroidViewModel(application) {
     private val db = UltronDatabase.getInstance(application)
@@ -131,6 +140,12 @@ class UltronViewModel(application: Application) : AndroidViewModel(application) 
 
     private val _isListening = MutableStateFlow(false)
     val isListening: StateFlow<Boolean> = _isListening.asStateFlow()
+
+    val networkStatus: StateFlow<NetworkStatus> = observeNetworkStatus(application)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), NetworkStatus.ONLINE)
+
+    private val _imageGenState = MutableStateFlow<ImageGenUiState>(ImageGenUiState.Idle)
+    val imageGenState: StateFlow<ImageGenUiState> = _imageGenState.asStateFlow()
 
     init {
         viewModelScope.launch {
@@ -383,6 +398,42 @@ class UltronViewModel(application: Application) : AndroidViewModel(application) 
             dao.clearMessages()
             showToast("Chat history cleared")
         }
+    }
+
+    fun regenerateLastReply() {
+        if (_isChatLoading.value) return
+        val lastUserMsg = messages.value.lastOrNull { it.role == "user" }
+        if (lastUserMsg == null) {
+            showToast("No prompt to regenerate yet.")
+            return
+        }
+        sendChatMessage(
+            text = lastUserMsg.text,
+            attachmentUri = lastUserMsg.attachmentUri?.let { runCatching { Uri.parse(it) }.getOrNull() },
+            attachmentLabel = lastUserMsg.attachmentLabel
+        )
+    }
+
+    fun generateStudioImage(prompt: String) {
+        val clean = prompt.trim()
+        if (clean.isEmpty()) {
+            showToast("Enter a prompt to generate an image.")
+            return
+        }
+        viewModelScope.launch {
+            _imageGenState.value = ImageGenUiState.Loading
+            val res = aiService.generateImage(clean)
+            _imageGenState.value = res.fold(
+                onSuccess = { bmp -> ImageGenUiState.Success(bmp, clean) },
+                onFailure = { err ->
+                    ImageGenUiState.Error(err.localizedMessage ?: "Image generation failed.")
+                }
+            )
+        }
+    }
+
+    fun clearImageGenState() {
+        _imageGenState.value = ImageGenUiState.Idle
     }
 
     fun speakText(text: String) {

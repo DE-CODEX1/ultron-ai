@@ -23,14 +23,19 @@ import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.ai.configureAppCheck
+import com.example.overlay.UltronOrbState
+import com.example.overlay.UltronStateNotifier
 import com.example.ui.AppScreen
 import com.example.ui.UltronViewModel
 import com.example.ui.components.UltronBottomDock
@@ -38,17 +43,25 @@ import com.example.ui.components.UltronTopBar
 import com.example.ui.screens.AdvancedOrOptionalScreen
 import com.example.ui.screens.BackupScreen
 import com.example.ui.screens.ChatScreen
+import com.example.ui.screens.CodingWorkspaceScreen
 import com.example.ui.screens.CommandHubScreen
 import com.example.ui.screens.ConnectorsScreen
+import com.example.ui.screens.DeepResearchScreen
 import com.example.ui.screens.EmailSettingsScreen
+import com.example.ui.screens.FeaturesScreen
 import com.example.ui.screens.GroupsReportsScreen
 import com.example.ui.screens.HomeScreen
+import com.example.ui.screens.ImageStudioScreen
 import com.example.ui.screens.InfoPageScreen
+import com.example.ui.screens.LandingPageScreen
+import com.example.ui.screens.MarketWatchlistScreen
 import com.example.ui.screens.MemoriesScreen
 import com.example.ui.screens.NotificationsScreen
+import com.example.ui.screens.OverlayAndWidgetScreen
 import com.example.ui.screens.PcPhoneBridgeScreen
 import com.example.ui.screens.PersonalSettingsScreen
 import com.example.ui.screens.ProductivityToolScreen
+import com.example.ui.screens.RoutineBuilderScreen
 import com.example.ui.screens.RulesScreen
 import com.example.ui.screens.ScannerScreen
 import com.example.ui.screens.SettingsMenuScreen
@@ -56,39 +69,71 @@ import com.example.ui.screens.SetupStep1Screen
 import com.example.ui.screens.SetupStep2PermissionsScreen
 import com.example.ui.screens.SetupStep3ServicesScreen
 import com.example.ui.screens.SkillsScreen
+import com.example.ui.screens.SmartHomeScreen
 import com.example.ui.screens.SocialMediaScreen
 import com.example.ui.screens.SplashScreen
 import com.example.ui.screens.SubAgentsScreen
 import com.example.ui.screens.UltronConfigScreen
 import com.example.ui.screens.UltronDrawerContent
-import com.example.ui.screens.UltronHomeControlScreen
+import com.example.ui.screens.WhiteboardScreen
 import com.example.ui.theme.UltronTheme
 import com.example.ui.theme.VoidBlack
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
+    private var launchVoiceSignal by mutableIntStateOf(0)
+    private var launchChatSignal by mutableIntStateOf(0)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
         // STEP 1: Configure Firebase App Check with launch intent BEFORE UI/ViewModels
         configureAppCheck(this, intent)
 
+        handleExternalTrigger(intent)
+
         // STEP 2: Enable edge-to-edge cyberpunk canvas
         enableEdgeToEdge()
 
         setContent {
             UltronTheme {
-                UltronAppRoot()
+                UltronAppRoot(
+                    launchVoiceSignal = launchVoiceSignal,
+                    launchChatSignal = launchChatSignal
+                )
                 GitHubUpdateDialogHost(currentVersionName = "1.0")
             }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleExternalTrigger(intent)
+    }
+
+    private fun handleExternalTrigger(intent: Intent?) {
+        if (intent?.getBooleanExtra(UltronStateNotifier.EXTRA_OPEN_VOICE, false) == true ||
+            intent?.getBooleanExtra("trigger_voice", false) == true
+        ) {
+            intent.removeExtra(UltronStateNotifier.EXTRA_OPEN_VOICE)
+            intent.removeExtra("trigger_voice")
+            launchVoiceSignal += 1
+        }
+        if (intent?.getBooleanExtra(UltronStateNotifier.EXTRA_OPEN_CHAT, false) == true) {
+            intent.removeExtra(UltronStateNotifier.EXTRA_OPEN_CHAT)
+            launchChatSignal += 1
         }
     }
 }
 
 @Composable
 private fun UltronAppRoot(
+    launchVoiceSignal: Int = 0,
+    launchChatSignal: Int = 0,
     vm: UltronViewModel = viewModel()
 ) {
+    val context = LocalContext.current
     val currentScreen by vm.currentScreen.collectAsStateWithLifecycle()
     val settings by vm.settings.collectAsStateWithLifecycle()
     val messages by vm.messages.collectAsStateWithLifecycle()
@@ -110,6 +155,8 @@ private fun UltronAppRoot(
     val toolOutput by vm.toolOutput.collectAsStateWithLifecycle()
     val isToolLoading by vm.isToolLoading.collectAsStateWithLifecycle()
     val isListening by vm.isListening.collectAsStateWithLifecycle()
+    val networkStatus by vm.networkStatus.collectAsStateWithLifecycle()
+    val imageGenState by vm.imageGenState.collectAsStateWithLifecycle()
 
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
@@ -151,6 +198,28 @@ private fun UltronAppRoot(
         }.onFailure {
             vm.setListening(false)
             vm.showToast("Voice recognizer unavailable on this device. Use Chat instead.")
+        }
+    }
+
+    LaunchedEffect(isListening, isChatLoading, streamingText) {
+        val nextOrbState = when {
+            isListening -> UltronOrbState.LISTENING
+            isChatLoading && streamingText.isNullOrEmpty() -> UltronOrbState.THINKING
+            !streamingText.isNullOrEmpty() -> UltronOrbState.SPEAKING
+            else -> UltronOrbState.IDLE
+        }
+        UltronStateNotifier.notifyState(context, nextOrbState)
+    }
+
+    LaunchedEffect(launchVoiceSignal) {
+        if (launchVoiceSignal > 0) {
+            launchVoiceCommand()
+        }
+    }
+
+    LaunchedEffect(launchChatSignal) {
+        if (launchChatSignal > 0) {
+            vm.navigateTo(AppScreen.Chat)
         }
     }
 
@@ -262,6 +331,32 @@ private fun UltronAppRoot(
                                 },
                                 onOpenScreen = { vm.navigateTo(it) },
                                 onMicClick = { launchVoiceCommand() },
+                                networkStatus = networkStatus,
+                                contentPadding = innerPadding
+                            )
+
+                            AppScreen.Features -> FeaturesScreen(
+                                settings = settings,
+                                networkStatus = networkStatus,
+                                rulesCount = rules.count { it.enabled },
+                                skillsEnabledCount = skills.count { it.enabled },
+                                onNavigate = { vm.navigateTo(it) },
+                                onSelectPersonality = { mode ->
+                                    vm.updateSettings { it.copy(personalityMode = mode) }
+                                    vm.showToast("Personality: $mode")
+                                },
+                                onToggleWakeWord = { enabled ->
+                                    vm.updateSettings { it.copy(autoStartWakeWord = enabled) }
+                                },
+                                onToggleVoiceGuardian = { enabled ->
+                                    vm.updateSettings { it.copy(voiceGuardianEnabled = enabled) }
+                                },
+                                onToggleWeakNetwork = { enabled ->
+                                    vm.updateSettings { it.copy(weakNetworkMode = enabled) }
+                                    vm.showToast(if (enabled) "Weak Network Lite Mode ON" else "Standard AI Mode ON")
+                                },
+                                onMicClick = { launchVoiceCommand() },
+                                onActionFeedback = { vm.showToast(it) },
                                 contentPadding = innerPadding
                             )
 
@@ -275,8 +370,10 @@ private fun UltronAppRoot(
                                 },
                                 onMicClick = { launchVoiceCommand() },
                                 onSpeak = { vm.speakText(it) },
+                                onRegenerate = { vm.regenerateLastReply() },
                                 onClearChat = { vm.clearChatHistory() },
                                 onCopiedToast = { vm.showToast("Copied to clipboard") },
+                                networkStatus = networkStatus,
                                 contentPadding = innerPadding
                             )
 
@@ -318,14 +415,63 @@ private fun UltronAppRoot(
                                 contentPadding = innerPadding
                             )
 
-                            AppScreen.Markets,
+                            AppScreen.StudyWhiteboard -> WhiteboardScreen(
+                                isLoading = isToolLoading,
+                                output = toolOutput,
+                                onAskUltron = { vm.runQuickAiTool(it) },
+                                onClearOutput = { vm.clearToolOutput() },
+                                contentPadding = innerPadding
+                            )
+
+                            AppScreen.DeepResearch -> DeepResearchScreen(
+                                isLoading = isToolLoading,
+                                output = toolOutput,
+                                onRunResearch = { vm.runQuickAiTool(it) },
+                                onClearOutput = { vm.clearToolOutput() },
+                                contentPadding = innerPadding
+                            )
+
+                            AppScreen.WebsiteCoding -> CodingWorkspaceScreen(
+                                isLoading = isToolLoading,
+                                output = toolOutput,
+                                onGenerateCode = { vm.runQuickAiTool(it) },
+                                contentPadding = innerPadding
+                            )
+
+                            AppScreen.PictureStudio -> ImageStudioScreen(
+                                imageState = imageGenState,
+                                onGenerate = { vm.generateStudioImage(it) },
+                                onClear = { vm.clearImageGenState() },
+                                contentPadding = innerPadding
+                            )
+
+                            AppScreen.SmartHome -> SmartHomeScreen(contentPadding = innerPadding)
+
+                            AppScreen.RoutineBuilder -> RoutineBuilderScreen(
+                                onSaveWorkflow = { title, stepsCount, desc ->
+                                    vm.addCustomWorkflow(title, stepsCount, desc)
+                                },
+                                onSavedToast = { vm.showToast(it) },
+                                contentPadding = innerPadding
+                            )
+
+                            AppScreen.Markets -> MarketWatchlistScreen(
+                                isLoading = isToolLoading,
+                                output = toolOutput,
+                                onAnalyzeWatchlist = { vm.runQuickAiTool(it) },
+                                contentPadding = innerPadding
+                            )
+
+                            AppScreen.LandingPage -> LandingPageScreen(
+                                onOpenHome = { vm.navigateTo(AppScreen.Home, clearBackStack = true) },
+                                onOpenFeatures = { vm.navigateTo(AppScreen.Features) },
+                                onOpenScreen = { vm.navigateTo(it) },
+                                contentPadding = innerPadding
+                            )
+
                             AppScreen.Marketing,
                             AppScreen.Documents,
-                            AppScreen.WebsiteCoding,
-                            AppScreen.StudyWhiteboard,
-                            AppScreen.DeepResearch,
-                            AppScreen.LiveGameCommentary,
-                            AppScreen.PictureStudio -> ProductivityToolScreen(
+                            AppScreen.LiveGameCommentary -> ProductivityToolScreen(
                                 screen = currentScreen,
                                 isLoading = isToolLoading,
                                 output = toolOutput,
@@ -454,6 +600,11 @@ private fun UltronAppRoot(
                                 contentPadding = innerPadding
                             )
 
+                            AppScreen.OverlayWidget -> OverlayAndWidgetScreen(
+                                onToast = { vm.showToast(it) },
+                                contentPadding = innerPadding
+                            )
+
                             AppScreen.OptionalIntegrations -> AdvancedOrOptionalScreen(
                                 isAdvanced = false,
                                 settings = settings,
@@ -472,7 +623,6 @@ private fun UltronAppRoot(
                             currentScreen = currentScreen,
                             isListening = isListening,
                             onSelectScreen = { vm.navigateTo(it, clearBackStack = (it == AppScreen.Home)) },
-                            onMicClick = { launchVoiceCommand() },
                             modifier = Modifier.align(Alignment.BottomCenter)
                         )
                     }

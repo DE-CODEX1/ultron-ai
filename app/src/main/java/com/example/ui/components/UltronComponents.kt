@@ -35,16 +35,20 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.CenterFocusStrong
 import androidx.compose.material.icons.filled.ChatBubble
+import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Menu
-import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.outlined.CenterFocusStrong
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.TaskAlt
+import androidx.compose.material.icons.filled.Wifi
+import androidx.compose.material.icons.filled.WifiOff
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
+import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.Psychology
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.TaskAlt
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -78,12 +82,15 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
+import com.example.ai.NetworkStatus
 import com.example.ui.AppScreen
+import com.example.ui.theme.BlueGlow
 import com.example.ui.theme.CardStroke
 import com.example.ui.theme.CyanContainer
 import com.example.ui.theme.CyberGreen
 import com.example.ui.theme.CyberGreenContainer
 import com.example.ui.theme.DeepObsidian
+import com.example.ui.theme.ElectricBlue
 import com.example.ui.theme.ElectricCyan
 import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.NeonMagenta
@@ -249,21 +256,68 @@ fun UltronTopBar(
 }
 
 /**
- * Floating neon bottom dock: Home | Scan | [Floating Mic] | Memories | Chat
+ * Live network status indicator pill (Online / Weak Network / Offline).
+ */
+@Composable
+fun NetworkStatusPill(
+    status: NetworkStatus,
+    modifier: Modifier = Modifier
+) {
+    val fg = when (status) {
+        NetworkStatus.ONLINE -> CyberGreen
+        NetworkStatus.WEAK -> PendingAmber
+        NetworkStatus.OFFLINE -> ReactorCrimson
+    }
+    val bg = when (status) {
+        NetworkStatus.ONLINE -> CyberGreenContainer
+        NetworkStatus.WEAK -> PendingAmberContainer
+        NetworkStatus.OFFLINE -> ReactorCrimson.copy(alpha = 0.16f)
+    }
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(50),
+        color = bg,
+        border = BorderStroke(1.dp, fg.copy(alpha = 0.55f))
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Icon(
+                imageVector = if (status == NetworkStatus.OFFLINE) Icons.Default.WifiOff else Icons.Default.Wifi,
+                contentDescription = status.label,
+                tint = fg,
+                modifier = Modifier.size(12.dp)
+            )
+            Text(
+                text = status.label,
+                style = MaterialTheme.typography.labelSmall.copy(
+                    color = fg,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.SemiBold
+                ),
+                maxLines = 1
+            )
+        }
+    }
+}
+
+/**
+ * Floating electric-blue bottom dock: Home | Chat | [Features] | Tasks | Settings
  */
 @Composable
 fun UltronBottomDock(
     currentScreen: AppScreen,
     isListening: Boolean,
     onSelectScreen: (AppScreen) -> Unit,
-    onMicClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Box(
         modifier = modifier
             .fillMaxWidth()
             .navigationBarsPadding()
-            .padding(horizontal = 14.dp, vertical = 10.dp),
+            .padding(horizontal = 12.dp, vertical = 10.dp),
         contentAlignment = Alignment.BottomCenter
     ) {
         Surface(
@@ -273,21 +327,21 @@ fun UltronBottomDock(
                 width = 1.dp,
                 brush = Brush.horizontalGradient(
                     listOf(
-                        ElectricCyan.copy(alpha = 0.45f),
-                        NeonMagenta.copy(alpha = 0.45f),
-                        ElectricCyan.copy(alpha = 0.45f)
+                        ElectricBlue.copy(alpha = 0.5f),
+                        ElectricCyan.copy(alpha = 0.55f),
+                        ElectricBlue.copy(alpha = 0.5f)
                     )
                 )
             ),
             shadowElevation = 12.dp,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(64.dp)
+                .height(66.dp)
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(horizontal = 8.dp),
+                    .padding(horizontal = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceEvenly
             ) {
@@ -300,25 +354,6 @@ fun UltronBottomDock(
                     onClick = { onSelectScreen(AppScreen.Home) }
                 )
                 DockTabItem(
-                    label = "Scan",
-                    selected = currentScreen == AppScreen.Scanner,
-                    selectedIcon = Icons.Default.CenterFocusStrong,
-                    unselectedIcon = Icons.Outlined.CenterFocusStrong,
-                    testTag = "nav_scan",
-                    onClick = { onSelectScreen(AppScreen.Scanner) }
-                )
-
-                Spacer(modifier = Modifier.width(64.dp))
-
-                DockTabItem(
-                    label = "Memories",
-                    selected = currentScreen == AppScreen.Memories,
-                    selectedIcon = Icons.Default.AutoAwesome,
-                    unselectedIcon = Icons.Outlined.Psychology,
-                    testTag = "nav_memories",
-                    onClick = { onSelectScreen(AppScreen.Memories) }
-                )
-                DockTabItem(
                     label = "Chat",
                     selected = currentScreen == AppScreen.Chat,
                     selectedIcon = Icons.Default.ChatBubble,
@@ -326,38 +361,75 @@ fun UltronBottomDock(
                     testTag = "nav_chat",
                     onClick = { onSelectScreen(AppScreen.Chat) }
                 )
+
+                Spacer(modifier = Modifier.width(64.dp))
+
+                DockTabItem(
+                    label = "Tasks",
+                    selected = currentScreen == AppScreen.Memories,
+                    selectedIcon = Icons.Default.TaskAlt,
+                    unselectedIcon = Icons.Outlined.TaskAlt,
+                    testTag = "nav_tasks",
+                    onClick = { onSelectScreen(AppScreen.Memories) }
+                )
+                DockTabItem(
+                    label = "Settings",
+                    selected = currentScreen == AppScreen.Settings,
+                    selectedIcon = Icons.Default.Settings,
+                    unselectedIcon = Icons.Outlined.Settings,
+                    testTag = "nav_settings",
+                    onClick = { onSelectScreen(AppScreen.Settings) }
+                )
             }
         }
 
-        // Elevated center floating mic button
-        Box(
+        // Elevated center glowing Features button
+        val featuresSelected = currentScreen == AppScreen.Features
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .offset(y = (-14).dp)
-                .size(62.dp)
-                .shadow(
-                    elevation = 16.dp,
-                    shape = CircleShape,
-                    ambientColor = if (isListening) ReactorCrimson else ElectricCyan,
-                    spotColor = if (isListening) ReactorCrimson else NeonMagenta
-                )
-                .clip(CircleShape)
-                .background(
-                    Brush.linearGradient(
-                        if (isListening) listOf(ReactorCrimson, NeonMagenta)
-                        else listOf(ElectricCyan, NeonMagenta)
-                    )
-                )
-                .border(2.dp, VoidBlack, CircleShape)
-                .clickable(onClick = onMicClick)
-                .testTag("nav_mic_fab"),
-            contentAlignment = Alignment.Center
+                .offset(y = (-8).dp)
         ) {
-            Icon(
-                imageVector = Icons.Default.Mic,
-                contentDescription = "Voice Command",
-                tint = VoidBlack,
-                modifier = Modifier.size(30.dp)
+            Box(
+                modifier = Modifier
+                    .size(58.dp)
+                    .shadow(
+                        elevation = 16.dp,
+                        shape = CircleShape,
+                        ambientColor = if (isListening) ReactorCrimson else ElectricBlue,
+                        spotColor = if (isListening) ReactorCrimson else ElectricCyan
+                    )
+                    .clip(CircleShape)
+                    .background(
+                        Brush.linearGradient(
+                            when {
+                                isListening -> listOf(ReactorCrimson, NeonMagenta)
+                                featuresSelected -> listOf(ElectricCyan, ElectricBlue)
+                                else -> listOf(ElectricBlue, BlueGlow)
+                            }
+                        )
+                    )
+                    .border(2.dp, VoidBlack, CircleShape)
+                    .clickable { onSelectScreen(AppScreen.Features) }
+                    .testTag("nav_features"),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = if (featuresSelected) Icons.Default.GridView else Icons.Outlined.GridView,
+                    contentDescription = "Features",
+                    tint = VoidBlack,
+                    modifier = Modifier.size(26.dp)
+                )
+            }
+            Text(
+                text = "Features",
+                style = MaterialTheme.typography.labelSmall.copy(
+                    color = if (featuresSelected) ElectricCyan else TextSecondary,
+                    fontWeight = if (featuresSelected) FontWeight.Bold else FontWeight.Medium,
+                    fontSize = 9.sp
+                ),
+                maxLines = 1
             )
         }
     }
@@ -374,9 +446,10 @@ private fun DockTabItem(
 ) {
     Column(
         modifier = Modifier
+            .height(52.dp)
             .clip(RoundedCornerShape(16.dp))
             .clickable(onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 6.dp)
+            .padding(horizontal = 10.dp, vertical = 4.dp)
             .testTag(testTag),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center

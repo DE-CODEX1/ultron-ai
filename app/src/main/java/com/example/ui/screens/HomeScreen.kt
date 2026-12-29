@@ -61,11 +61,13 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.ai.NetworkStatus
 import com.example.ai.WeatherSnapshot
 import com.example.data.MoodEntryEntity
 import com.example.data.UltronSettingsState
 import com.example.ui.AppScreen
 import com.example.ui.components.GlassCard
+import com.example.ui.components.NetworkStatusPill
 import com.example.ui.components.SectionHeader
 import com.example.ui.components.UltronOrbitalHud
 import com.example.ui.theme.BlueContainer
@@ -102,6 +104,7 @@ fun HomeScreen(
     onSendPrompt: (String) -> Unit,
     onOpenScreen: (AppScreen) -> Unit,
     onMicClick: () -> Unit,
+    networkStatus: NetworkStatus = NetworkStatus.ONLINE,
     contentPadding: PaddingValues = PaddingValues()
 ) {
     var inputText by remember { mutableStateOf("") }
@@ -232,6 +235,8 @@ fun HomeScreen(
                     style = MaterialTheme.typography.bodyMedium.copy(color = BlueGlow, fontWeight = FontWeight.SemiBold),
                     textAlign = TextAlign.Center
                 )
+                Spacer(modifier = Modifier.height(6.dp))
+                NetworkStatusPill(status = networkStatus)
             }
         }
 
@@ -531,7 +536,7 @@ fun HomeScreen(
                         .fillMaxWidth()
                         .height(48.dp)
                         .clip(RoundedCornerShape(14.dp))
-                        .clickable { onOpenScreen(AppScreen.UltronHome) }
+                        .clickable { onOpenScreen(AppScreen.Features) }
                         .testTag("home_explore_hub_button")
                 ) {
                     Row(

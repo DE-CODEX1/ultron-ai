@@ -11,28 +11,32 @@ enum class AppScreen(val title: String, val isMainTab: Boolean = false) {
     // Phase 2: Core Assistant Screens (Screens 5 - 8)
     Home("Ultron AI", isMainTab = true),
     Chat("Chat", isMainTab = true),
-    Memories("Memories", isMainTab = true),
-    Scanner("Scanner", isMainTab = true),
+    Features("Features", isMainTab = true),
+    Memories("Tasks", isMainTab = true),
+    Settings("Settings", isMainTab = true),
+    Scanner("Scanner"),
 
     // Phase 3: Drawer & Global Rules (Screens 9 - 11 + Productivity/System)
     UltronHome("Ultron AI Home"),
-    Markets("Markets"),
+    Markets("Market Watchlist"),
     Marketing("Marketing"),
-    Documents("Documents"),
+    Documents("Files & Documents"),
     WebsiteCoding("Website / Coding"),
-    StudyWhiteboard("Study / Whiteboard"),
+    StudyWhiteboard("Whiteboard"),
     DeepResearch("Deep Research"),
     LiveGameCommentary("Game Commentary"),
-    PictureStudio("Picture Studio"),
+    PictureStudio("Image Studio"),
+    SmartHome("Smart Home"),
+    RoutineBuilder("Teach ULTRON"),
+    LandingPage("ULTRON Showcase"),
     Rules("Ultron AI Rules"),
     PcPhone("PC ⇄ Phone"),
     PrivacyPolicy("Privacy Policy"),
     About("About"),
-    Upgrade("Upgrade"),
+    Upgrade("Pricing & License"),
     Notifications("Notifications"),
 
     // Phase 4: Settings Hub & Profiles (Screens 12 - 16)
-    Settings("Settings"),
     PersonalSettings("Personal"),
 
     // Phase 5: Assistant Persona & Voice (Screens 17 - 22)
@@ -47,5 +51,6 @@ enum class AppScreen(val title: String, val isMainTab: Boolean = false) {
     Connectors("Connectors"),
     Backup("Backup"),
     Advanced("Advanced"),
+    OverlayWidget("Overlay & Widget"),
     OptionalIntegrations("Optional")
 }

@@ -26,6 +26,7 @@ import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Extension
 import androidx.compose.material.icons.filled.Forum
 import androidx.compose.material.icons.filled.Hub
+import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Memory
@@ -176,6 +177,14 @@ fun SettingsMenuScreen(
         }
 
         item { SectionHeader("SYSTEM", accentColor = ElectricCyan) }
+        item {
+            SettingsRowCard(
+                icon = Icons.Default.Layers,
+                title = "Overlay & Widget",
+                subtitle = "Floating orb service, permissions & home widget",
+                onClick = { onOpen(AppScreen.OverlayWidget) }
+            )
+        }
         item {
             SettingsRowCard(
                 icon = Icons.Default.Security,

@@ -36,13 +36,17 @@ import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Gavel
+import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.PrivacyTip
 import androidx.compose.material.icons.filled.Psychology
 import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.TravelExplore
+import androidx.compose.material.icons.filled.Web
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
@@ -170,27 +174,33 @@ fun UltronDrawerContent(
             ) {
                 item { SectionHeader("HOME", accentColor = ElectricCyan) }
                 item { DrawerRow("Home", Icons.Default.Home, currentScreen == AppScreen.Home) { onNavigate(AppScreen.Home) } }
+                item { DrawerRow("Features Hub", Icons.Default.GridView, currentScreen == AppScreen.Features) { onNavigate(AppScreen.Features) } }
                 item { DrawerRow("Ultron AI Home", Icons.Default.Dashboard, currentScreen == AppScreen.UltronHome) { onNavigate(AppScreen.UltronHome) } }
-                item { DrawerRow("Memories", Icons.Default.Psychology, currentScreen == AppScreen.Memories) { onNavigate(AppScreen.Memories) } }
+                item { DrawerRow("Tasks & Memories", Icons.Default.Psychology, currentScreen == AppScreen.Memories) { onNavigate(AppScreen.Memories) } }
                 item { DrawerRow("Chat", Icons.Default.ChatBubble, currentScreen == AppScreen.Chat) { onNavigate(AppScreen.Chat) } }
+                item { DrawerRow("Teach ULTRON", Icons.Default.Bolt, currentScreen == AppScreen.RoutineBuilder) { onNavigate(AppScreen.RoutineBuilder) } }
 
-                item { SectionHeader("PRODUCTIVITY", accentColor = NeonMagenta) }
-                item { DrawerRow("Markets", Icons.AutoMirrored.Filled.ShowChart, currentScreen == AppScreen.Markets) { onNavigate(AppScreen.Markets) } }
-                item { DrawerRow("Marketing", Icons.Default.Campaign, currentScreen == AppScreen.Marketing) { onNavigate(AppScreen.Marketing) } }
-                item { DrawerRow("Documents", Icons.Default.Description, currentScreen == AppScreen.Documents) { onNavigate(AppScreen.Documents) } }
+                item { SectionHeader("WORKSPACES", accentColor = NeonMagenta) }
+                item { DrawerRow("Deep Research", Icons.Default.TravelExplore, currentScreen == AppScreen.DeepResearch) { onNavigate(AppScreen.DeepResearch) } }
                 item { DrawerRow("Website / Coding", Icons.Default.Code, currentScreen == AppScreen.WebsiteCoding) { onNavigate(AppScreen.WebsiteCoding) } }
-                item { DrawerRow("Study / Whiteboard", Icons.Default.School, currentScreen == AppScreen.StudyWhiteboard) { onNavigate(AppScreen.StudyWhiteboard) } }
+                item { DrawerRow("Image Studio", Icons.Default.Image, currentScreen == AppScreen.PictureStudio) { onNavigate(AppScreen.PictureStudio) } }
+                item { DrawerRow("Whiteboard", Icons.Default.School, currentScreen == AppScreen.StudyWhiteboard) { onNavigate(AppScreen.StudyWhiteboard) } }
+                item { DrawerRow("Market Watchlist", Icons.AutoMirrored.Filled.ShowChart, currentScreen == AppScreen.Markets) { onNavigate(AppScreen.Markets) } }
+                item { DrawerRow("Files & Documents", Icons.Default.Description, currentScreen == AppScreen.Documents) { onNavigate(AppScreen.Documents) } }
+                item { DrawerRow("Marketing", Icons.Default.Campaign, currentScreen == AppScreen.Marketing) { onNavigate(AppScreen.Marketing) } }
 
-                item { SectionHeader("SYSTEM", accentColor = ElectricCyan) }
+                item { SectionHeader("SYSTEM & SMART HOME", accentColor = ElectricCyan) }
+                item { DrawerRow("Smart Home (Demo)", Icons.Default.Home, currentScreen == AppScreen.SmartHome) { onNavigate(AppScreen.SmartHome) } }
                 item { DrawerRow("Settings", Icons.Default.Settings, currentScreen == AppScreen.Settings) { onNavigate(AppScreen.Settings) } }
                 item { DrawerRow("Ultron AI Rules", Icons.Default.Gavel, currentScreen == AppScreen.Rules) { onNavigate(AppScreen.Rules) } }
                 item { DrawerRow("PC ⇄ Phone", Icons.Default.Computer, currentScreen == AppScreen.PcPhone) { onNavigate(AppScreen.PcPhone) } }
 
-                item { SectionHeader("OTHER", accentColor = PendingAmber) }
+                item { SectionHeader("SHOWCASE & INFO", accentColor = PendingAmber) }
+                item { DrawerRow("ULTRON Showcase", Icons.Default.Web, currentScreen == AppScreen.LandingPage) { onNavigate(AppScreen.LandingPage) } }
+                item { DrawerRow("Pricing & License", Icons.Default.Bolt, currentScreen == AppScreen.Upgrade) { onNavigate(AppScreen.Upgrade) } }
+                item { DrawerRow("Notifications", Icons.Default.Notifications, currentScreen == AppScreen.Notifications) { onNavigate(AppScreen.Notifications) } }
                 item { DrawerRow("Privacy Policy", Icons.Default.PrivacyTip, currentScreen == AppScreen.PrivacyPolicy) { onNavigate(AppScreen.PrivacyPolicy) } }
                 item { DrawerRow("About", Icons.Default.Info, currentScreen == AppScreen.About) { onNavigate(AppScreen.About) } }
-                item { DrawerRow("Upgrade", Icons.Default.Bolt, currentScreen == AppScreen.Upgrade) { onNavigate(AppScreen.Upgrade) } }
-                item { DrawerRow("Notifications", Icons.Default.Notifications, currentScreen == AppScreen.Notifications) { onNavigate(AppScreen.Notifications) } }
             }
 
             HorizontalDivider(color = DividerSubtle)

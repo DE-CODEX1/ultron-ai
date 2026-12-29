@@ -46,6 +46,7 @@ import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -74,9 +75,11 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import com.example.ai.NetworkStatus
 import com.example.data.ChatMessageEntity
 import com.example.data.UltronSettingsState
 import com.example.ui.components.GlassCard
+import com.example.ui.components.NetworkStatusPill
 import com.example.ui.components.StatusPill
 import com.example.ui.components.UltronLogoAvatar
 import com.example.ui.theme.BlueContainer
@@ -104,8 +107,10 @@ fun ChatScreen(
     onSendMessage: (String, Uri?, String?, String?) -> Unit,
     onMicClick: () -> Unit,
     onSpeak: (String) -> Unit,
+    onRegenerate: () -> Unit = {},
     onClearChat: () -> Unit,
     onCopiedToast: () -> Unit,
+    networkStatus: NetworkStatus = NetworkStatus.ONLINE,
     contentPadding: PaddingValues = PaddingValues()
 ) {
     val context = LocalContext.current
@@ -166,16 +171,13 @@ fun ChatScreen(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 StatusPill(
                     text = if (settings.incognitoMode) "INCOGNITO" else settings.personalityMode.uppercase(),
                     isAccent = !settings.incognitoMode,
                     isPositive = false
                 )
-                StatusPill(
-                    text = if (settings.weakNetworkMode) "LITE NET" else settings.language.substringBefore(" "),
-                    isPositive = true
-                )
+                NetworkStatusPill(status = networkStatus)
             }
             if (messages.isNotEmpty()) {
                 IconButton(
@@ -278,7 +280,8 @@ fun ChatScreen(
                                 clipboard.setText(AnnotatedString(msg.text))
                                 onCopiedToast()
                             },
-                            onSpeak = { onSpeak(msg.text) }
+                            onSpeak = { onSpeak(msg.text) },
+                            onRegenerate = onRegenerate
                         )
                     }
                 }
@@ -292,7 +295,8 @@ fun ChatScreen(
                             ),
                             isStreaming = streamingText.isEmpty(),
                             onCopy = {},
-                            onSpeak = {}
+                            onSpeak = {},
+                            onRegenerate = {}
                         )
                     }
                 }
@@ -441,7 +445,8 @@ private fun ChatBubble(
     message: ChatMessageEntity,
     isStreaming: Boolean = false,
     onCopy: () -> Unit,
-    onSpeak: () -> Unit
+    onSpeak: () -> Unit,
+    onRegenerate: () -> Unit
 ) {
     val isUser = message.role == "user"
     val bg = when {
@@ -513,6 +518,12 @@ private fun ChatBubble(
                         }
                         IconButton(onClick = onSpeak) {
                             Icon(Icons.AutoMirrored.Filled.VolumeUp, contentDescription = "Speak reply", tint = BlueGlow, modifier = Modifier.size(16.dp))
+                        }
+                        IconButton(
+                            onClick = onRegenerate,
+                            modifier = Modifier.testTag("chat_regenerate_button")
+                        ) {
+                            Icon(Icons.Default.Refresh, contentDescription = "Regenerate reply", tint = ElectricCyan, modifier = Modifier.size(16.dp))
                         }
                     }
                 }
