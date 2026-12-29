@@ -1,9 +1,9 @@
 package com.example
 
-import android.app.Activity
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Bundle
-import android.speech.RecognizerIntent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -21,9 +21,11 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -31,6 +33,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.ai.configureAppCheck
@@ -162,6 +165,9 @@ private fun UltronAppRoot(
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
 
+    val liveVoiceManager = remember { UltronLiveVoiceManager(femaleVoiceName = "Aoede") }
+    var liveOrbState by remember { mutableStateOf(UltronOrbState.IDLE) }
+
     val unreadCount = remember(notifications) { notifications.count { it.unread } }
 
     LaunchedEffect(statusMessage) {
@@ -171,38 +177,70 @@ private fun UltronAppRoot(
         }
     }
 
-    // Real Android Speech-to-Text Launcher for the floating Mic button
-    val speechLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.StartActivityForResult()
-    ) { result ->
-        vm.setListening(false)
-        if (result.resultCode == Activity.RESULT_OK) {
-            val spoken = result.data
-                ?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
-                ?.firstOrNull()
-            if (!spoken.isNullOrBlank()) {
-                vm.navigateTo(AppScreen.Chat)
-                vm.sendChatMessage(spoken, speakReply = true)
+    fun startGeminiLiveSession() {
+        if (liveVoiceManager.isRunning) {
+            liveVoiceManager.stopVoice { orb ->
+                liveOrbState = orb
+                vm.setListening(false)
+            }
+            return
+        }
+
+        vm.setListening(true)
+        liveOrbState = UltronOrbState.THINKING
+        scope.launch {
+            runCatching {
+                liveVoiceManager.startVoice { orb ->
+                    liveOrbState = orb
+                    vm.setListening(orb == UltronOrbState.LISTENING || orb == UltronOrbState.THINKING)
+                }
+            }.onFailure { err ->
+                vm.setListening(false)
+                liveOrbState = UltronOrbState.IDLE
+                vm.showToast(err.message ?: "Gemini Live voice failed to start.")
             }
         }
     }
 
-    fun launchVoiceCommand() {
-        vm.setListening(true)
-        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-            putExtra(RecognizerIntent.EXTRA_PROMPT, "Speak to Ultron AI...")
-        }
-        runCatching {
-            speechLauncher.launch(intent)
-        }.onFailure {
+    val micPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            startGeminiLiveSession()
+        } else {
             vm.setListening(false)
-            vm.showToast("Voice recognizer unavailable on this device. Use Chat instead.")
+            liveOrbState = UltronOrbState.IDLE
+            vm.showToast("Microphone permission is needed for Gemini Live voice.")
         }
     }
 
-    LaunchedEffect(isListening, isChatLoading, streamingText) {
+    fun launchVoiceCommand() {
+        if (liveVoiceManager.isRunning) {
+            startGeminiLiveSession()
+            return
+        }
+
+        val hasMicPermission = ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.RECORD_AUDIO
+        ) == PackageManager.PERMISSION_GRANTED
+
+        if (hasMicPermission) {
+            startGeminiLiveSession()
+        } else {
+            micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+        }
+    }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            liveVoiceManager.stopVoice()
+        }
+    }
+
+    LaunchedEffect(isListening, isChatLoading, streamingText, liveOrbState) {
         val nextOrbState = when {
+            liveVoiceManager.isRunning -> liveOrbState
             isListening -> UltronOrbState.LISTENING
             isChatLoading && streamingText.isNullOrEmpty() -> UltronOrbState.THINKING
             !streamingText.isNullOrEmpty() -> UltronOrbState.SPEAKING
