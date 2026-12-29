@@ -247,7 +247,8 @@ class UltronViewModel(application: Application) : AndroidViewModel(application) 
     fun testAiConnection() {
         viewModelScope.launch {
             _aiTestState.value = AiTestState.Testing
-            val res = aiService.testConnection()
+            val apiKey = settings.value.customGeminiKeyHint
+            val res = aiService.testConnection(apiKey)
             _aiTestState.value = res.fold(
                 onSuccess = { AiTestState.Success("Connected: $it") },
                 onFailure = { AiTestState.Error(it.localizedMessage ?: "AI connection failed.") }
