@@ -1,36 +1,56 @@
 package com.example
 
+import com.example.overlay.UltronOrbState
 import com.google.firebase.Firebase
 import com.google.firebase.ai.ai
 import com.google.firebase.ai.type.GenerativeBackend
 import com.google.firebase.ai.type.LiveSession
-import com.google.firebase.ai.type.PublicPreviewAPI
 import com.google.firebase.ai.type.ResponseModality
+import com.google.firebase.ai.type.SpeechConfig
+import com.google.firebase.ai.type.Voice
 import com.google.firebase.ai.type.content
 import com.google.firebase.ai.type.liveGenerationConfig
 
-@OptIn(PublicPreviewAPI::class)
-class UltronLiveVoiceManager {
-    private var session: LiveSession? = null
+class UltronLiveVoiceManager(
+    private val femaleVoiceName: String = "Aoede"
+) {
+    private var liveSession: LiveSession? = null
 
-    suspend fun startLiveVoice() {
-        val model = Firebase.ai(backend = GenerativeBackend.googleAI()).liveModel(
+    val isRunning: Boolean
+        get() = liveSession != null
+
+    suspend fun startVoice(onStateChange: (UltronOrbState) -> Unit) {
+        if (liveSession != null) return
+
+        onStateChange(UltronOrbState.THINKING)
+
+        val systemPrompt = content {
+            text("You are ULTRON AI. Speak naturally with a clear, warm female voice without sounding robotic.")
+        }
+
+        val liveModel = Firebase.ai(backend = GenerativeBackend.googleAI()).liveModel(
             modelName = "gemini-4-live",
             generationConfig = liveGenerationConfig {
-                responseModality = ResponseModality.AUDIO
+                responseModalities = listOf(ResponseModality.AUDIO)
+                speechConfig = SpeechConfig(voice = Voice(femaleVoiceName))
             },
-            systemInstruction = content {
-                text("You are Ultron AI, a calm, sharp, and helpful voice assistant.")
-            }
+            systemInstruction = systemPrompt
         )
 
-        val liveSession = model.connect()
-        session = liveSession
-        liveSession.startAudioConversation()
+        val connected = liveModel.connect()
+        liveSession = connected
+
+        onStateChange(UltronOrbState.LISTENING)
+        connected.startAudioConversation()
     }
 
-    suspend fun stopLiveVoice() {
-        session?.close()
-        session = null
+    fun stopVoice(onStateChange: ((UltronOrbState) -> Unit)? = null) {
+        try {
+            liveSession?.close()
+        } catch (_: Exception) {
+        } finally {
+            liveSession = null
+            onStateChange?.invoke(UltronOrbState.IDLE)
+        }
     }
 }
