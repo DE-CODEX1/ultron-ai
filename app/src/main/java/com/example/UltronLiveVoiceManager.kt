@@ -5,15 +5,21 @@ import com.google.firebase.Firebase
 import com.google.firebase.ai.ai
 import com.google.firebase.ai.type.GenerativeBackend
 import com.google.firebase.ai.type.LiveSession
-import com.google.firebase.ai.type.ResponseModality
+import com.google.firebase.ai.type.PublicPreviewAPI
 import com.google.firebase.ai.type.SpeechConfig
 import com.google.firebase.ai.type.Voice
 import com.google.firebase.ai.type.content
 import com.google.firebase.ai.type.liveGenerationConfig
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 
+@OptIn(PublicPreviewAPI::class)
 class UltronLiveVoiceManager(
     private val femaleVoiceName: String = "Aoede"
 ) {
+    private val managerScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var liveSession: LiveSession? = null
 
     val isRunning: Boolean
@@ -31,7 +37,6 @@ class UltronLiveVoiceManager(
         val liveModel = Firebase.ai(backend = GenerativeBackend.googleAI()).liveModel(
             modelName = "gemini-4-live",
             generationConfig = liveGenerationConfig {
-                responseModalities = listOf(ResponseModality.AUDIO)
                 speechConfig = SpeechConfig(voice = Voice(femaleVoiceName))
             },
             systemInstruction = systemPrompt
@@ -45,12 +50,21 @@ class UltronLiveVoiceManager(
     }
 
     fun stopVoice(onStateChange: ((UltronOrbState) -> Unit)? = null) {
-        try {
-            liveSession?.close()
-        } catch (_: Exception) {
-        } finally {
-            liveSession = null
+        val currentSession = liveSession
+        liveSession = null
+
+        if (currentSession == null) {
             onStateChange?.invoke(UltronOrbState.IDLE)
+            return
+        }
+
+        managerScope.launch {
+            try {
+                currentSession.close()
+            } catch (_: Exception) {
+            } finally {
+                onStateChange?.invoke(UltronOrbState.IDLE)
+            }
         }
     }
 }
