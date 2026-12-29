@@ -16,18 +16,24 @@ import com.google.firebase.ai.type.content
 import com.google.firebase.ai.type.generationConfig
 import com.google.firebase.ai.type.thinkingConfig
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import java.net.HttpURLConnection
+import java.net.URL
+import java.net.URLEncoder
 
 private const val TAG = "UltronAiService"
 private const val PRIMARY_MODEL = "gemini-4-hydrogen"
 private const val FALLBACK_MODEL = "gemini-3.5-flash-lite"
 private const val PRIMARY_TIMEOUT_MS = 25_000L
 private const val FALLBACK_TIMEOUT_MS = 35_000L
+private const val KEY_VERIFY_TIMEOUT_MS = 12_000
 
 private val TRANSIENT_HTTP_STATUS_REGEX = Regex("\\b(?:429|503|504)\\b")
 private val NON_TRANSIENT_HTTP_STATUS_REGEX = Regex("\\b(?:400|401|403)\\b")
@@ -104,14 +110,6 @@ class UltronAiService {
         systemInstruction = systemInstruction
     )
 
-    private val pingPrimaryModel by lazy {
-        createModel(PRIMARY_MODEL, ThinkingLevel.LOW)
-    }
-
-    private val pingFallbackModel by lazy {
-        createModel(FALLBACK_MODEL, ThinkingLevel.MINIMAL)
-    }
-
     private fun isTransientAiFailure(e: Exception): Boolean {
         if (e is RequestTimeoutException || e is QuotaExceededException) {
             return true
@@ -148,15 +146,100 @@ class UltronAiService {
         return withTimeout(FALLBACK_TIMEOUT_MS) { block(fallback) }
     }
 
-    suspend fun testConnection(): Result<String> = try {
-        val reply = runWithFallback(pingPrimaryModel, pingFallbackModel) { model ->
-            model.generateContent("Reply with exactly: ULTRON CORE ONLINE").text.orEmpty()
+    private fun checkHttpOk(
+        urlString: String,
+        headers: Map<String, String> = emptyMap()
+    ): Pair<Boolean, Int> {
+        val conn = (URL(urlString).openConnection() as HttpURLConnection).apply {
+            requestMethod = "GET"
+            connectTimeout = KEY_VERIFY_TIMEOUT_MS
+            readTimeout = KEY_VERIFY_TIMEOUT_MS
+            setRequestProperty("Accept", "application/json")
+            headers.forEach { (k, v) -> setRequestProperty(k, v) }
         }
-        if (reply.isNotBlank()) {
-            Result.success(reply.trim())
-        } else {
-            Result.failure(IllegalStateException("Gemini returned an empty response."))
+        return try {
+            val code = conn.responseCode
+            (code in 200..299) to code
+        } finally {
+            conn.disconnect()
         }
+    }
+
+    private suspend fun verifyExternalApiKey(rawKey: String): Result<String> = withContext(Dispatchers.IO) {
+        val key = rawKey.trim()
+        if (key.isBlank()) {
+            return@withContext Result.failure(IllegalArgumentException("Please enter a valid AI API key."))
+        }
+        if (key.length < 20 || key.any { it.isWhitespace() }) {
+            return@withContext Result.failure(IllegalArgumentException("Invalid API key format."))
+        }
+
+        try {
+            when {
+                key.startsWith("AIza") -> {
+                    val encodedKey = URLEncoder.encode(key, "UTF-8")
+                    val (ok, code) = checkHttpOk(
+                        "https://generativelanguage.googleapis.com/v1beta/models?key=$encodedKey"
+                    )
+                    if (ok) Result.success("ULTRON CORE ONLINE")
+                    else Result.failure(IllegalStateException("Invalid Gemini API key (HTTP $code)."))
+                }
+
+                key.startsWith("sk-ant-") -> {
+                    val (ok, code) = checkHttpOk(
+                        "https://api.anthropic.com/v1/models",
+                        headers = mapOf(
+                            "x-api-key" to key,
+                            "anthropic-version" to "2023-06-01"
+                        )
+                    )
+                    if (ok) Result.success("ULTRON CORE ONLINE")
+                    else Result.failure(IllegalStateException("Invalid Claude API key (HTTP $code)."))
+                }
+
+                key.startsWith("sk-") -> {
+                    val bearer = mapOf("Authorization" to "Bearer $key")
+                    val (openaiOk, openaiCode) = checkHttpOk(
+                        "https://api.openai.com/v1/models",
+                        headers = bearer
+                    )
+                    if (openaiOk) {
+                        return@withContext Result.success("ULTRON CORE ONLINE")
+                    }
+
+                    val (deepseekOk, deepseekCode) = checkHttpOk(
+                        "https://api.deepseek.com/models",
+                        headers = bearer
+                    )
+                    if (deepseekOk) {
+                        return@withContext Result.success("ULTRON CORE ONLINE")
+                    }
+
+                    Result.failure(
+                        IllegalStateException(
+                            "Invalid API key (OpenAI HTTP $openaiCode / DeepSeek HTTP $deepseekCode)."
+                        )
+                    )
+                }
+
+                else -> {
+                    Result.failure(
+                        IllegalArgumentException(
+                            "Unrecognized API key format. Supported: Gemini (AIza...), OpenAI/DeepSeek (sk-...), Claude (sk-ant-...)."
+                        )
+                    )
+                }
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e(TAG, "API key verification failed", e)
+            Result.failure(IllegalStateException("Could not verify API key: ${e.message ?: "Network error"}"))
+        }
+    }
+
+    suspend fun testConnection(apiKey: String = ""): Result<String> = try {
+        verifyExternalApiKey(apiKey)
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
@@ -356,4 +439,3 @@ class UltronAiService {
         Result.failure(e)
     }
 }
-
