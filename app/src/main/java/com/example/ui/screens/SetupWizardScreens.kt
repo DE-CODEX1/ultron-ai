@@ -467,7 +467,6 @@ fun SetupStep2PermissionsScreen(
                 Spacer(modifier = Modifier.height(6.dp))
             }
 
-            // Part A (Screen 2)
             item {
                 PermissionRowCard(
                     icon = Icons.Default.Mic,
@@ -519,7 +518,6 @@ fun SetupStep2PermissionsScreen(
                 )
             }
 
-            // Part B (Screen 3)
             item {
                 Spacer(modifier = Modifier.height(4.dp))
                 PermissionRowCard(
@@ -671,14 +669,27 @@ fun SetupStep3ServicesScreen(
             .getEnabledListenerPackages(context)
             .contains(context.packageName)
 
+    fun isAccessibilityServiceGranted(): Boolean {
+        val enabledServices = Settings.Secure.getString(
+            context.contentResolver,
+            Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES
+        ) ?: return false
+
+        return enabledServices
+            .split(':')
+            .any { it.startsWith("${context.packageName}/", ignoreCase = true) }
+    }
+
     var overlayAllowed by remember { mutableStateOf(isOverlayGranted()) }
     var notificationAccessAllowed by remember { mutableStateOf(isNotificationAccessGranted()) }
+    var accessibilityAllowed by remember { mutableStateOf(isAccessibilityServiceGranted()) }
 
     DisposableEffect(lifecycleOwner, context) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
                 overlayAllowed = isOverlayGranted()
                 notificationAccessAllowed = isNotificationAccessGranted()
+                accessibilityAllowed = isAccessibilityServiceGranted()
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -759,8 +770,8 @@ fun SetupStep3ServicesScreen(
                     icon = Icons.Default.TouchApp,
                     title = "Accessibility service",
                     subtitle = "Optional Touch Guard & voice navigation actions",
-                    allowed = false,
-                    statusLabel = "Pending",
+                    allowed = accessibilityAllowed,
+                    statusLabel = if (accessibilityAllowed) "Allowed" else "Pending",
                     onClick = { openSystemAction(Settings.ACTION_ACCESSIBILITY_SETTINGS) }
                 )
             }
@@ -791,4 +802,3 @@ fun SetupStep3ServicesScreen(
         }
     }
 }
-
