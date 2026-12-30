@@ -72,7 +72,11 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.data.UltronSettingsState
 import com.example.ui.AiTestState
 import com.example.ui.components.CyberButton
@@ -658,6 +662,30 @@ fun SetupStep3ServicesScreen(
     onFinish: () -> Unit
 ) {
     val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+
+    fun isOverlayGranted(): Boolean = Settings.canDrawOverlays(context)
+
+    fun isNotificationAccessGranted(): Boolean =
+        NotificationManagerCompat
+            .getEnabledListenerPackages(context)
+            .contains(context.packageName)
+
+    var overlayAllowed by remember { mutableStateOf(isOverlayGranted()) }
+    var notificationAccessAllowed by remember { mutableStateOf(isNotificationAccessGranted()) }
+
+    DisposableEffect(lifecycleOwner, context) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                overlayAllowed = isOverlayGranted()
+                notificationAccessAllowed = isNotificationAccessGranted()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+        }
+    }
 
     fun openSystemAction(action: String) {
         runCatching {
@@ -703,8 +731,8 @@ fun SetupStep3ServicesScreen(
                     icon = Icons.Default.Layers,
                     title = "Display over other apps",
                     subtitle = "Show floating orbital HUD quick actions",
-                    allowed = Settings.canDrawOverlays(context),
-                    statusLabel = if (Settings.canDrawOverlays(context)) "Allowed" else "Optional",
+                    allowed = overlayAllowed,
+                    statusLabel = if (overlayAllowed) "Allowed" else "Optional",
                     onClick = {
                         runCatching {
                             val i = Intent(
@@ -721,8 +749,8 @@ fun SetupStep3ServicesScreen(
                     icon = Icons.Default.NotificationsActive,
                     title = "Notification access",
                     subtitle = "Summarize alerts & trigger proactive routines",
-                    allowed = false,
-                    statusLabel = "Pending",
+                    allowed = notificationAccessAllowed,
+                    statusLabel = if (notificationAccessAllowed) "Allowed" else "Pending",
                     onClick = { openSystemAction(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS) }
                 )
             }
@@ -763,3 +791,4 @@ fun SetupStep3ServicesScreen(
         }
     }
 }
+
