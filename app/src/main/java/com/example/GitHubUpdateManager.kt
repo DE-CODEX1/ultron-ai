@@ -5,8 +5,19 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -16,7 +27,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -233,6 +248,217 @@ fun UpgradeCheckDialog(
         dismissButton = {
             if (releaseInfo != null && !isDownloading) {
                 TextButton(onClick = onDismiss) {
+                    Text("Later")
+                }
+            }
+        }
+    )
+}
+
+@Composable
+fun UpgradeDrawerButton(
+    currentVersionName: String,
+    onCloseDrawer: () -> Unit = {}
+) {
+    val context = LocalContext.current
+    val activity = context as? Activity
+    val scope = rememberCoroutineScope()
+
+    var availableRelease by remember { mutableStateOf<GitHubReleaseInfo?>(null) }
+    var showDialog by remember { mutableStateOf(false) }
+    var isChecking by remember { mutableStateOf(false) }
+    var isDownloading by remember { mutableStateOf(false) }
+    var statusMessage by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(currentVersionName) {
+        availableRelease = GitHubUpdateManager.fetchLatestRelease(currentVersionName)
+    }
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(enabled = !isChecking && !isDownloading) {
+                val existing = availableRelease
+                if (existing != null) {
+                    statusMessage = null
+                    showDialog = true
+                    onCloseDrawer()
+                } else {
+                    isChecking = true
+                    scope.launch {
+                        val found = GitHubUpdateManager.fetchLatestRelease(currentVersionName)
+                        isChecking = false
+                        if (found != null) {
+                            availableRelease = found
+                            statusMessage = null
+                            showDialog = true
+                            onCloseDrawer()
+                        } else {
+                            statusMessage = "You are already on the latest version ($currentVersionName)."
+                            showDialog = true
+                        }
+                    }
+                }
+            }
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Icon(
+            imageVector = Icons.Rounded.SystemUpdate,
+            contentDescription = "Upgrade",
+            tint = if (availableRelease != null) {
+                MaterialTheme.colorScheme.primary
+            } else {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            },
+            modifier = Modifier.size(22.dp)
+        )
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = when {
+                    isChecking -> "Checking Update..."
+                    availableRelease != null -> "Upgrade (${availableRelease!!.tagName})"
+                    else -> "Upgrade"
+                },
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = if (availableRelease != null) FontWeight.SemiBold else FontWeight.Normal,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Text(
+                text = if (availableRelease != null) {
+                    "New version ready to install"
+                } else {
+                    "Check for new features & fixes"
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = if (availableRelease != null) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                }
+            )
+        }
+    }
+
+    if (showDialog) {
+        val release = availableRelease
+        AlertDialog(
+            onDismissRequest = {
+                if (!isDownloading) {
+                    showDialog = false
+                }
+            },
+            title = {
+                Text(
+                    text = if (release != null) {
+                        "New Update Available (${release.tagName})"
+                    } else {
+                        "App Upgrade"
+                    }
+                )
+            },
+            text = {
+                Text(
+                    text = statusMessage
+                        ?: release?.releaseNotes?.take(300)
+                        ?: "No new release found right now."
+                )
+            },
+            confirmButton = {
+                if (release != null) {
+                    Button(
+                        enabled = !isDownloading && activity != null,
+                        onClick = {
+                            val targetActivity = activity ?: return@Button
+                            isDownloading = true
+                            statusMessage = "Downloading update..."
+                            scope.launch {
+                                val errorMsg = GitHubUpdateManager.downloadAndInstallApk(
+                                    activity = targetActivity,
+                                    apkUrl = release.apkDownloadUrl
+                                )
+                                isDownloading = false
+                                if (errorMsg != null) {
+                                    statusMessage = errorMsg
+                                }
+                            }
+                        }
+                    ) {
+                        Text(if (isDownloading) "Downloading..." else "Upgrade Now")
+                    }
+                } else {
+                    TextButton(onClick = { showDialog = false }) {
+                        Text("OK")
+                    }
+                }
+            },
+            dismissButton = {
+                if (release != null && !isDownloading) {
+                    TextButton(onClick = { showDialog = false }) {
+                        Text("Later")
+                    }
+                }
+            }
+        )
+    }
+}
+
+@Composable
+fun GitHubUpdateDialogHost(currentVersionName: String) {
+    val context = LocalContext.current
+    val activity = context as? Activity
+    val scope = rememberCoroutineScope()
+
+    var availableRelease by remember { mutableStateOf<GitHubReleaseInfo?>(null) }
+    var isDownloading by remember { mutableStateOf(false) }
+    var statusMessage by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(currentVersionName) {
+        availableRelease = GitHubUpdateManager.fetchLatestRelease(currentVersionName)
+    }
+
+    val release = availableRelease ?: return
+
+    AlertDialog(
+        onDismissRequest = {
+            if (!isDownloading) {
+                availableRelease = null
+            }
+        },
+        title = {
+            Text(text = "New Update Available (${release.tagName})")
+        },
+        text = {
+            Text(
+                text = statusMessage ?: release.releaseNotes.take(300)
+            )
+        },
+        confirmButton = {
+            Button(
+                enabled = !isDownloading && activity != null,
+                onClick = {
+                    val targetActivity = activity ?: return@Button
+                    isDownloading = true
+                    statusMessage = "Downloading update..."
+                    scope.launch {
+                        val errorMsg = GitHubUpdateManager.downloadAndInstallApk(
+                            activity = targetActivity,
+                            apkUrl = release.apkDownloadUrl
+                        )
+                        isDownloading = false
+                        if (errorMsg != null) {
+                            statusMessage = errorMsg
+                        }
+                    }
+                }
+            ) {
+                Text(if (isDownloading) "Downloading..." else "Update Now")
+            }
+        },
+        dismissButton = {
+            if (!isDownloading) {
+                TextButton(onClick = { availableRelease = null }) {
                     Text("Later")
                 }
             }
