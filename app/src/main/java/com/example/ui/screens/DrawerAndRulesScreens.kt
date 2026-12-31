@@ -25,7 +25,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ShowChart
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Campaign
@@ -75,6 +74,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.UpgradeDrawerButton
 import com.example.data.NotificationAlertEntity
 import com.example.data.RuleEntity
 import com.example.data.UltronSettingsState
@@ -201,6 +201,11 @@ fun UltronDrawerContent(
                 item { DrawerRow("Notifications", Icons.Default.Notifications, currentScreen == AppScreen.Notifications) { onNavigate(AppScreen.Notifications) } }
                 item { DrawerRow("Privacy Policy", Icons.Default.PrivacyTip, currentScreen == AppScreen.PrivacyPolicy) { onNavigate(AppScreen.PrivacyPolicy) } }
                 item { DrawerRow("About", Icons.Default.Info, currentScreen == AppScreen.About) { onNavigate(AppScreen.About) } }
+                item {
+                    UpgradeDrawerButton(
+                        currentVersionName = "5.1.9"
+                    )
+                }
             }
 
             HorizontalDivider(color = DividerSubtle)
