@@ -44,6 +44,7 @@ import androidx.compose.material.icons.filled.PrivacyTip
 import androidx.compose.material.icons.filled.Psychology
 import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material.icons.filled.TravelExplore
 import androidx.compose.material.icons.filled.Web
 import androidx.compose.material3.AlertDialog
@@ -74,7 +75,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.UpgradeDrawerButton
+import com.example.UpgradeCheckDialog
 import com.example.data.NotificationAlertEntity
 import com.example.data.RuleEntity
 import com.example.data.UltronSettingsState
@@ -113,6 +114,8 @@ fun UltronDrawerContent(
     settings: UltronSettingsState,
     onNavigate: (AppScreen) -> Unit
 ) {
+    var showUpgradeDialog by remember { mutableStateOf(false) }
+
     ModalDrawerSheet(
         drawerContainerColor = DeepObsidian,
         drawerContentColor = TextPrimary,
@@ -200,12 +203,8 @@ fun UltronDrawerContent(
                 item { DrawerRow("Pricing & License", Icons.Default.Bolt, currentScreen == AppScreen.Upgrade) { onNavigate(AppScreen.Upgrade) } }
                 item { DrawerRow("Notifications", Icons.Default.Notifications, currentScreen == AppScreen.Notifications) { onNavigate(AppScreen.Notifications) } }
                 item { DrawerRow("Privacy Policy", Icons.Default.PrivacyTip, currentScreen == AppScreen.PrivacyPolicy) { onNavigate(AppScreen.PrivacyPolicy) } }
+                item { DrawerRow("Upgrade", Icons.Default.SystemUpdate, selected = false) { showUpgradeDialog = true } }
                 item { DrawerRow("About", Icons.Default.Info, currentScreen == AppScreen.About) { onNavigate(AppScreen.About) } }
-                item {
-                    UpgradeDrawerButton(
-                        currentVersionName = "5.1.9"
-                    )
-                }
             }
 
             HorizontalDivider(color = DividerSubtle)
@@ -218,6 +217,13 @@ fun UltronDrawerContent(
                 modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp)
             )
         }
+    }
+
+    if (showUpgradeDialog) {
+        UpgradeCheckDialog(
+            currentVersionName = "5.1.9",
+            onDismiss = { showUpgradeDialog = false }
+        )
     }
 }
 
