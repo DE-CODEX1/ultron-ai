@@ -159,6 +159,13 @@ object GitHubUpdateManager {
 }
 
 @Composable
+fun GitHubUpdateDialogHost(currentVersionName: String) {
+    // Auto-popup on app launch is intentionally disabled.
+    // Update check runs only when the user taps "Upgrade" in the drawer.
+    val _unused = currentVersionName
+}
+
+@Composable
 fun UpgradeCheckDialog(
     currentVersionName: String,
     onDismiss: () -> Unit
